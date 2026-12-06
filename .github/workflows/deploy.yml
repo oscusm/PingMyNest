@@ -154,6 +154,7 @@ jobs:
             export TAG
             docker compose pull
             docker compose up -d postgres
+            for i in $(seq 1 30); do docker compose exec -T postgres pg_isready -U pingmynest -d pingmynest >/dev/null 2>&1 && break; sleep 2; done
             # back up the database before migrating; keep the newest 10
             umask 077
             docker compose exec -T postgres pg_dump -U pingmynest pingmynest > ~/backup-$(date +%F-%H%M).sql
