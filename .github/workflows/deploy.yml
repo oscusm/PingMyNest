@@ -154,6 +154,10 @@ jobs:
             export TAG
             docker compose pull
             docker compose up -d postgres
+            # back up the database before migrating; keep the newest 10
+            umask 077
+            docker compose exec -T postgres pg_dump -U pingmynest pingmynest > ~/backup-$(date +%F-%H%M).sql
+            ls -1t ~/backup-*.sql | tail -n +11 | xargs -r rm -f
             docker compose run --rm migrate
             docker compose up -d --remove-orphans
             docker image prune -f
