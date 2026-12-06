@@ -21,6 +21,12 @@ type config struct {
 	PollInterval time.Duration
 	// RequestGap: minimum time between requests to USM (politeness cap).
 	RequestGap time.Duration
+	// StatusAPIURL: the API health URL the status probe checks, from outside
+	// (through Caddy and TLS) in production.
+	StatusAPIURL string
+	// ProbeUSM: check SOAR for the status page. Off in development, where the
+	// poller talks to the replica instead of USM.
+	ProbeUSM bool
 }
 
 func loadConfig() config {
@@ -39,6 +45,8 @@ func loadConfig() config {
 		Term:         getEnvOrDefault("TERM_CODE", "4271"),
 		PollInterval: durationEnv("POLL_INTERVAL", time.Minute),
 		RequestGap:   durationEnv("USM_REQUEST_GAP", 5*time.Second),
+		StatusAPIURL: getEnvOrDefault("STATUS_API_URL", "http://localhost:8080/health"),
+		ProbeUSM:     boolEnv("STATUS_PROBE_USM", os.Getenv("DEVELOPMENT") != "true"),
 	}
 }
 

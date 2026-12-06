@@ -28,6 +28,9 @@ services:
     image: ghcr.io/oscusm/pingmynest-worker:${TAG:-latest}
     restart: unless-stopped
     env_file: .env
+    environment:
+      # the /status page's API probe goes the way visitors do: DNS, TLS, Caddy
+      STATUS_API_URL: ${STATUS_API_URL:-https://api.pingmynest.lol/health}
     depends_on:
       postgres: { condition: service_healthy }
 

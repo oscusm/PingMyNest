@@ -11,6 +11,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: url("/schedule"), changeFrequency: "monthly", priority: 0.8 },
     { url: url("/courses"), changeFrequency: "monthly", priority: 0.8 },
     { url: url("/prereqs"), changeFrequency: "monthly", priority: 0.6 },
+    { url: url("/status"), changeFrequency: "daily", priority: 0.3 },
     { url: url("/signup"), changeFrequency: "yearly", priority: 0.4 },
     { url: url("/privacy"), changeFrequency: "yearly", priority: 0.2 },
     { url: url("/terms"), changeFrequency: "yearly", priority: 0.2 },

@@ -197,3 +197,76 @@ UPDATE watches SET active = $2 WHERE id = $1;
 
 -- name: DeleteWatchByID :execrows
 DELETE FROM watches WHERE id = $1;
+
+-- name: RecordStatusCheck :exec
+WITH c AS (
+    INSERT INTO status_checks (component, state, latency_ms, detail)
+    VALUES (sqlc.arg(component), sqlc.arg(state), sqlc.narg(latency_ms), sqlc.arg(detail))
+)
+INSERT INTO status_daily AS d (component, day, up, degraded, down, latency_sum, latency_n)
+VALUES (
+    sqlc.arg(component),
+    (now() AT TIME ZONE 'America/Chicago')::date,
+    (sqlc.arg(state)::text = 'up')::int,
+    (sqlc.arg(state)::text = 'degraded')::int,
+    (sqlc.arg(state)::text = 'down')::int,
+    coalesce(sqlc.narg(latency_ms)::int, 0),
+    (sqlc.narg(latency_ms)::int IS NOT NULL)::int
+)
+ON CONFLICT (component, day) DO UPDATE
+SET up = d.up + EXCLUDED.up,
+    degraded = d.degraded + EXCLUDED.degraded,
+    down = d.down + EXCLUDED.down,
+    latency_sum = d.latency_sum + EXCLUDED.latency_sum,
+    latency_n = d.latency_n + EXCLUDED.latency_n;
+
+-- name: AddStatusDowntime :exec
+INSERT INTO status_daily AS d (component, day, down)
+VALUES (sqlc.arg(component), sqlc.arg(day), sqlc.arg(minutes))
+ON CONFLICT (component, day) DO UPDATE SET down = d.down + EXCLUDED.down;
+
+-- name: LastStatusCheckAt :one
+SELECT max(checked_at)::timestamptz FROM status_checks WHERE component = $1;
+
+-- name: OpenStatusIncident :exec
+INSERT INTO status_incidents (component, state, started_at, detail)
+VALUES (sqlc.arg(component), sqlc.arg(state), sqlc.arg(started_at), sqlc.arg(detail))
+ON CONFLICT (component) WHERE resolved_at IS NULL DO UPDATE
+SET state = CASE WHEN status_incidents.state = 'down' OR EXCLUDED.state = 'down' THEN 'down' ELSE 'degraded' END,
+    detail = EXCLUDED.detail;
+
+-- name: ResolveStatusIncident :exec
+UPDATE status_incidents SET resolved_at = now()
+WHERE component = $1 AND resolved_at IS NULL;
+
+-- name: InsertResolvedStatusIncident :exec
+INSERT INTO status_incidents (component, state, started_at, resolved_at, detail)
+VALUES ($1, 'down', $2, $3, $4);
+
+-- name: StatusDailySince :many
+SELECT * FROM status_daily WHERE day >= $1 ORDER BY component, day;
+
+-- name: LatestStatusChecks :many
+SELECT DISTINCT ON (component) component, checked_at, state, latency_ms, detail
+FROM status_checks
+WHERE checked_at >= now() - interval '1 hour'
+ORDER BY component, checked_at DESC;
+
+-- name: StatusLatencyHourly :many
+SELECT component,
+       date_trunc('hour', checked_at)::timestamptz AS hour,
+       avg(latency_ms)::int AS avg_ms
+FROM status_checks
+WHERE checked_at >= $1 AND latency_ms IS NOT NULL
+GROUP BY component, date_trunc('hour', checked_at)
+ORDER BY component, hour;
+
+-- name: StatusIncidentsSince :many
+SELECT * FROM status_incidents
+WHERE started_at >= $1 OR resolved_at IS NULL
+ORDER BY started_at DESC
+LIMIT 100;
+
+-- name: PruneStatus :exec
+WITH c AS (DELETE FROM status_checks WHERE checked_at < now() - interval '7 days')
+DELETE FROM status_daily WHERE day < (now() AT TIME ZONE 'America/Chicago')::date - 400;

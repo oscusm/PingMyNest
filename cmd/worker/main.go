@@ -49,6 +49,8 @@ func main() {
 	}
 
 	go pruneActivity(ctx, queries)
+	touchProgress()
+	startStatusProbes(ctx, cfg, queries, client)
 
 	// Start a cycle every PollInterval. A cycle that runs long (many watched
 	// subjects x RequestGap) is followed immediately by the next one.

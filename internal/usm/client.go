@@ -39,9 +39,10 @@ type Client struct {
 
 	http *http.Client
 
-	mu       sync.Mutex // serializes requests so Gap holds across goroutines
-	lastReq  time.Time
-	lastWarm time.Time
+	mu          sync.Mutex // serializes requests so Gap holds across goroutines
+	lastReq     time.Time
+	lastWarm    time.Time
+	lastLatency time.Duration // of the most recent request; guarded by mu
 
 	cacheMu sync.Mutex
 	cache   map[string]cached
@@ -49,6 +50,41 @@ type Client struct {
 	// counted since the last TakeCounts, for the activity stats
 	requests  atomic.Int64
 	cacheHits atomic.Int64
+	// response time of requests to USM, for the status page
+	latencyNs atomic.Int64
+	latencyN  atomic.Int64
+}
+
+// TakeLatency returns the average response time of requests to USM since the
+// previous call (n = 0 if there were none), and resets it.
+func (c *Client) TakeLatency() (avg time.Duration, n int64) {
+	total, n := c.latencyNs.Swap(0), c.latencyN.Swap(0)
+	if n == 0 {
+		return 0, 0
+	}
+	return time.Duration(total / n), n
+}
+
+// Probe checks that USM's class search answers, with one request to the
+// session page, through the same politeness gap as searches. It refreshes
+// the guest session as a side effect.
+func (c *Client) Probe(ctx context.Context) (status int, latency time.Duration, err error) {
+	target := c.WarmUpURL
+	if target == "" {
+		target = c.SearchURL
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	resp, err := c.get(ctx, target)
+	latency = c.lastLatency
+	if err != nil {
+		return 0, latency, err
+	}
+	resp.Body.Close()
+	if target == c.WarmUpURL {
+		c.lastWarm = time.Now()
+	}
+	return resp.StatusCode, latency, nil
 }
 
 // TakeCounts returns how many requests went to USM and how many searches the
@@ -167,7 +203,14 @@ func (c *Client) get(ctx context.Context, rawURL string) (*http.Response, error)
 	}
 	req.Header.Set("User-Agent", c.UserAgent)
 	req.Header.Set("Accept", "application/json, text/plain, */*")
-	return c.http.Do(req)
+	sent := time.Now()
+	resp, err := c.http.Do(req)
+	c.lastLatency = time.Since(sent)
+	if err == nil {
+		c.latencyNs.Add(int64(c.lastLatency))
+		c.latencyN.Add(1)
+	}
+	return resp, err
 }
 
 func (c *Client) fromCache(key string) (*SearchResponse, bool) {

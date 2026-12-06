@@ -101,16 +101,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Copy stack files to the server
-        uses: appleboy/scp-action@v0.1.7
-        with:
-          host: ${{ secrets.LIGHTSAIL_HOST }}
-          username: ${{ secrets.LIGHTSAIL_USER }}
-          key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          source: "deploy/docker-compose.prod.yml,deploy/Caddyfile,migrations"
-          target: "~/pingmynest"
-          strip_components: 0
-          overwrite: true
+      # Fail with a clear message instead of an opaque SSH error when the
+      # repository (or production environment) secrets are not set.
+      - name: Check deploy secrets
+        env:
+          HOST: ${{ secrets.LIGHTSAIL_HOST }}
+          USER: ${{ secrets.LIGHTSAIL_USER }}
+          KEY: ${{ secrets.LIGHTSAIL_SSH_KEY }}
+        run: |
+          missing=""
+          [ -n "$HOST" ] || missing="$missing LIGHTSAIL_HOST"
+          [ -n "$USER" ] || missing="$missing LIGHTSAIL_USER"
+          [ -n "$KEY" ]  || missing="$missing LIGHTSAIL_SSH_KEY"
+          if [ -n "$missing" ]; then
+            echo "::error::Missing secrets:$missing (Settings -> Secrets and variables -> Actions; see deploy/README.md)"
+            exit 1
+          fi
+          case "$KEY" in *"PRIVATE KEY"*) ;; *)
+            echo "::error::LIGHTSAIL_SSH_KEY does not look like a private key: paste the whole .pem, BEGIN/END lines included"
+            exit 1;;
+          esac
+
+      # The compose file, Caddyfile, and migrations ride along inside the SSH
+      # step (a few KB), so the deploy needs one connection and no scp.
+      - name: Bundle stack files
+        run: |
+          tar czf stack.tgz deploy/docker-compose.prod.yml deploy/Caddyfile migrations
+          echo "STACK=$(base64 -w0 stack.tgz)" >> "$GITHUB_ENV"
 
       - name: Pull and launch
         uses: appleboy/ssh-action@v1.2.0
@@ -122,18 +139,26 @@ jobs:
           host: ${{ secrets.LIGHTSAIL_HOST }}
           username: ${{ secrets.LIGHTSAIL_USER }}
           key: ${{ secrets.LIGHTSAIL_SSH_KEY }}
-          envs: TAG,GHCR_USER,GHCR_TOKEN
+          envs: TAG,GHCR_USER,GHCR_TOKEN,STACK
           script_stop: true
           script: |
             set -euo pipefail
-            cd ~/pingmynest
+            mkdir -p ~/pingmynest && cd ~/pingmynest
             test -f .env || { echo "~/pingmynest/.env is missing (copy deploy/.env.example)"; exit 1; }
+            rm -rf migrations deploy
+            echo "$STACK" | base64 -d | tar xz
             mv -f deploy/docker-compose.prod.yml docker-compose.yml
             mv -f deploy/Caddyfile Caddyfile
+            rmdir deploy
             echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USER" --password-stdin
             export TAG
             docker compose pull
             docker compose up -d postgres
+            for i in $(seq 1 30); do docker compose exec -T postgres pg_isready -U pingmynest -d pingmynest >/dev/null 2>&1 && break; sleep 2; done
+            # back up the database before migrating; keep the newest 10
+            umask 077
+            docker compose exec -T postgres pg_dump -U pingmynest pingmynest > ~/backup-$(date +%F-%H%M).sql
+            ls -1t ~/backup-*.sql | tail -n +11 | xargs -r rm -f
             docker compose run --rm migrate
             docker compose up -d --remove-orphans
             docker image prune -f
@@ -146,3 +171,7 @@ jobs:
             sleep 5
           done
           echo "api.pingmynest.lol/health did not come up"; exit 1
+
+      - name: Status endpoint answers
+        run: |
+          curl -fsS -o /dev/null -w "status page data: HTTP %{http_code}\n" https://api.pingmynest.lol/status
