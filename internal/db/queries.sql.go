@@ -11,6 +11,23 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const addStatusDowntime = `-- name: AddStatusDowntime :exec
+INSERT INTO status_daily AS d (component, day, down)
+VALUES ($1, $2, $3)
+ON CONFLICT (component, day) DO UPDATE SET down = d.down + EXCLUDED.down
+`
+
+type AddStatusDowntimeParams struct {
+	Component string
+	Day       pgtype.Date
+	Minutes   int32
+}
+
+func (q *Queries) AddStatusDowntime(ctx context.Context, arg AddStatusDowntimeParams) error {
+	_, err := q.db.Exec(ctx, addStatusDowntime, arg.Component, arg.Day, arg.Minutes)
+	return err
+}
+
 const addUSMTraffic = `-- name: AddUSMTraffic :exec
 INSERT INTO usm_traffic (hour, source, requests, cache_hits)
 VALUES (date_trunc('hour', now()), $1, $2, $3)
@@ -625,6 +642,28 @@ func (q *Queries) InsertPollCycle(ctx context.Context, arg InsertPollCycleParams
 	return err
 }
 
+const insertResolvedStatusIncident = `-- name: InsertResolvedStatusIncident :exec
+INSERT INTO status_incidents (component, state, started_at, resolved_at, detail)
+VALUES ($1, 'down', $2, $3, $4)
+`
+
+type InsertResolvedStatusIncidentParams struct {
+	Component  string
+	StartedAt  pgtype.Timestamptz
+	ResolvedAt pgtype.Timestamptz
+	Detail     string
+}
+
+func (q *Queries) InsertResolvedStatusIncident(ctx context.Context, arg InsertResolvedStatusIncidentParams) error {
+	_, err := q.db.Exec(ctx, insertResolvedStatusIncident,
+		arg.Component,
+		arg.StartedAt,
+		arg.ResolvedAt,
+		arg.Detail,
+	)
+	return err
+}
+
 const insertSeatEvent = `-- name: InsertSeatEvent :exec
 INSERT INTO seat_events (class_nbr, subject, catalog_nbr, class_section, descr, seats, watchers, notified)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
@@ -653,6 +692,58 @@ func (q *Queries) InsertSeatEvent(ctx context.Context, arg InsertSeatEventParams
 		arg.Notified,
 	)
 	return err
+}
+
+const lastStatusCheckAt = `-- name: LastStatusCheckAt :one
+SELECT max(checked_at)::timestamptz FROM status_checks WHERE component = $1
+`
+
+func (q *Queries) LastStatusCheckAt(ctx context.Context, component string) (pgtype.Timestamptz, error) {
+	row := q.db.QueryRow(ctx, lastStatusCheckAt, component)
+	var column_1 pgtype.Timestamptz
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const latestStatusChecks = `-- name: LatestStatusChecks :many
+SELECT DISTINCT ON (component) component, checked_at, state, latency_ms, detail
+FROM status_checks
+WHERE checked_at >= now() - interval '1 hour'
+ORDER BY component, checked_at DESC
+`
+
+type LatestStatusChecksRow struct {
+	Component string
+	CheckedAt pgtype.Timestamptz
+	State     string
+	LatencyMs pgtype.Int4
+	Detail    string
+}
+
+func (q *Queries) LatestStatusChecks(ctx context.Context) ([]LatestStatusChecksRow, error) {
+	rows, err := q.db.Query(ctx, latestStatusChecks)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []LatestStatusChecksRow
+	for rows.Next() {
+		var i LatestStatusChecksRow
+		if err := rows.Scan(
+			&i.Component,
+			&i.CheckedAt,
+			&i.State,
+			&i.LatencyMs,
+			&i.Detail,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const markTokenUsed = `-- name: MarkTokenUsed :exec
@@ -712,6 +803,31 @@ func (q *Queries) MostWatchedSections(ctx context.Context, limit int32) ([]MostW
 	return items, nil
 }
 
+const openStatusIncident = `-- name: OpenStatusIncident :exec
+INSERT INTO status_incidents (component, state, started_at, detail)
+VALUES ($1, $2, $3, $4)
+ON CONFLICT (component) WHERE resolved_at IS NULL DO UPDATE
+SET state = CASE WHEN status_incidents.state = 'down' OR EXCLUDED.state = 'down' THEN 'down' ELSE 'degraded' END,
+    detail = EXCLUDED.detail
+`
+
+type OpenStatusIncidentParams struct {
+	Component string
+	State     string
+	StartedAt pgtype.Timestamptz
+	Detail    string
+}
+
+func (q *Queries) OpenStatusIncident(ctx context.Context, arg OpenStatusIncidentParams) error {
+	_, err := q.db.Exec(ctx, openStatusIncident,
+		arg.Component,
+		arg.State,
+		arg.StartedAt,
+		arg.Detail,
+	)
+	return err
+}
+
 const pollCycleTotalsSince = `-- name: PollCycleTotalsSince :one
 SELECT count(*)::int AS cycles,
        coalesce(sum(sections_checked), 0)::bigint AS sections_checked,
@@ -749,6 +865,16 @@ DELETE FROM usm_traffic WHERE hour < now() - interval '90 days'
 
 func (q *Queries) PruneActivity(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, pruneActivity)
+	return err
+}
+
+const pruneStatus = `-- name: PruneStatus :exec
+WITH c AS (DELETE FROM status_checks WHERE checked_at < now() - interval '7 days')
+DELETE FROM status_daily WHERE day < (now() AT TIME ZONE 'America/Chicago')::date - 400
+`
+
+func (q *Queries) PruneStatus(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, pruneStatus)
 	return err
 }
 
@@ -820,6 +946,56 @@ func (q *Queries) RecentSeatEvents(ctx context.Context, limit int32) ([]SeatEven
 	return items, nil
 }
 
+const recordStatusCheck = `-- name: RecordStatusCheck :exec
+WITH c AS (
+    INSERT INTO status_checks (component, state, latency_ms, detail)
+    VALUES ($1, $2, $3, $4)
+)
+INSERT INTO status_daily AS d (component, day, up, degraded, down, latency_sum, latency_n)
+VALUES (
+    $1,
+    (now() AT TIME ZONE 'America/Chicago')::date,
+    ($2::text = 'up')::int,
+    ($2::text = 'degraded')::int,
+    ($2::text = 'down')::int,
+    coalesce($3::int, 0),
+    ($3::int IS NOT NULL)::int
+)
+ON CONFLICT (component, day) DO UPDATE
+SET up = d.up + EXCLUDED.up,
+    degraded = d.degraded + EXCLUDED.degraded,
+    down = d.down + EXCLUDED.down,
+    latency_sum = d.latency_sum + EXCLUDED.latency_sum,
+    latency_n = d.latency_n + EXCLUDED.latency_n
+`
+
+type RecordStatusCheckParams struct {
+	Component string
+	State     string
+	LatencyMs pgtype.Int4
+	Detail    string
+}
+
+func (q *Queries) RecordStatusCheck(ctx context.Context, arg RecordStatusCheckParams) error {
+	_, err := q.db.Exec(ctx, recordStatusCheck,
+		arg.Component,
+		arg.State,
+		arg.LatencyMs,
+		arg.Detail,
+	)
+	return err
+}
+
+const resolveStatusIncident = `-- name: ResolveStatusIncident :exec
+UPDATE status_incidents SET resolved_at = now()
+WHERE component = $1 AND resolved_at IS NULL
+`
+
+func (q *Queries) ResolveStatusIncident(ctx context.Context, component string) error {
+	_, err := q.db.Exec(ctx, resolveStatusIncident, component)
+	return err
+}
+
 const revokeAllRefreshTokensForUser = `-- name: RevokeAllRefreshTokensForUser :exec
 UPDATE refresh_tokens SET revoked_at = now()
 WHERE user_id = $1 AND revoked_at IS NULL
@@ -875,6 +1051,108 @@ func (q *Queries) SetWatchActive(ctx context.Context, arg SetWatchActiveParams) 
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const statusDailySince = `-- name: StatusDailySince :many
+SELECT component, day, up, degraded, down, latency_sum, latency_n FROM status_daily WHERE day >= $1 ORDER BY component, day
+`
+
+func (q *Queries) StatusDailySince(ctx context.Context, day pgtype.Date) ([]StatusDaily, error) {
+	rows, err := q.db.Query(ctx, statusDailySince, day)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StatusDaily
+	for rows.Next() {
+		var i StatusDaily
+		if err := rows.Scan(
+			&i.Component,
+			&i.Day,
+			&i.Up,
+			&i.Degraded,
+			&i.Down,
+			&i.LatencySum,
+			&i.LatencyN,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const statusIncidentsSince = `-- name: StatusIncidentsSince :many
+SELECT id, component, state, started_at, resolved_at, detail FROM status_incidents
+WHERE started_at >= $1 OR resolved_at IS NULL
+ORDER BY started_at DESC
+LIMIT 100
+`
+
+func (q *Queries) StatusIncidentsSince(ctx context.Context, startedAt pgtype.Timestamptz) ([]StatusIncident, error) {
+	rows, err := q.db.Query(ctx, statusIncidentsSince, startedAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StatusIncident
+	for rows.Next() {
+		var i StatusIncident
+		if err := rows.Scan(
+			&i.ID,
+			&i.Component,
+			&i.State,
+			&i.StartedAt,
+			&i.ResolvedAt,
+			&i.Detail,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const statusLatencyHourly = `-- name: StatusLatencyHourly :many
+SELECT component,
+       date_trunc('hour', checked_at)::timestamptz AS hour,
+       avg(latency_ms)::int AS avg_ms
+FROM status_checks
+WHERE checked_at >= $1 AND latency_ms IS NOT NULL
+GROUP BY component, date_trunc('hour', checked_at)
+ORDER BY component, hour
+`
+
+type StatusLatencyHourlyRow struct {
+	Component string
+	Hour      pgtype.Timestamptz
+	AvgMs     int32
+}
+
+func (q *Queries) StatusLatencyHourly(ctx context.Context, checkedAt pgtype.Timestamptz) ([]StatusLatencyHourlyRow, error) {
+	rows, err := q.db.Query(ctx, statusLatencyHourly, checkedAt)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []StatusLatencyHourlyRow
+	for rows.Next() {
+		var i StatusLatencyHourlyRow
+		if err := rows.Scan(&i.Component, &i.Hour, &i.AvgMs); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const uSMTrafficSince = `-- name: USMTrafficSince :many

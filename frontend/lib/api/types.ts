@@ -233,3 +233,51 @@ export class ApiError extends Error {
     return this.status === 429 || this.status === 403;
   }
 }
+
+/** GET /status: uptime of Ping My Nest and the USM services it depends on. */
+export type StatusState = "up" | "degraded" | "down" | "unknown";
+
+export type StatusDay = {
+  /** YYYY-MM-DD in America/Chicago */
+  date: string;
+  /** checks (or minutes) that were up / degraded / down */
+  up: number;
+  degraded: number;
+  down: number;
+  /** null = no data that day */
+  uptime: number | null;
+  avg_ms: number | null;
+};
+
+export type StatusComponent = {
+  id: string;
+  name: string;
+  description: string;
+  interval_s: number;
+  state: StatusState;
+  detail: string;
+  latency_ms: number | null;
+  checked_at: string | null;
+  uptime: number | null;
+  /** oldest first, 90 days */
+  days: StatusDay[];
+  latency_24h: { hour: string; avg_ms: number }[];
+};
+
+export type StatusIncident = {
+  id: number;
+  component: string;
+  name: string;
+  state: "degraded" | "down";
+  started_at: string;
+  resolved_at: string | null;
+  detail: string;
+};
+
+export type StatusResponse = {
+  generated_at: string;
+  timezone: string;
+  state: StatusState;
+  groups: { name: string; components: StatusComponent[] }[];
+  incidents: StatusIncident[];
+};

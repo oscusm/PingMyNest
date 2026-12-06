@@ -17,6 +17,7 @@ const columns = [
   {
     title: "Project",
     links: [
+      { href: "/status", label: "System status" },
       { href: "https://github.com/oscusm/PingMyNest", label: "GitHub", external: true },
       { href: "/privacy", label: "Privacy Policy" },
       { href: "/terms", label: "Terms & Conditions" },

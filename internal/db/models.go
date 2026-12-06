@@ -53,6 +53,34 @@ type Section struct {
 	UpdatedAt           pgtype.Timestamptz
 }
 
+type StatusCheck struct {
+	ID        int64
+	Component string
+	CheckedAt pgtype.Timestamptz
+	State     string
+	LatencyMs pgtype.Int4
+	Detail    string
+}
+
+type StatusDaily struct {
+	Component  string
+	Day        pgtype.Date
+	Up         int32
+	Degraded   int32
+	Down       int32
+	LatencySum int64
+	LatencyN   int32
+}
+
+type StatusIncident struct {
+	ID         int64
+	Component  string
+	State      string
+	StartedAt  pgtype.Timestamptz
+	ResolvedAt pgtype.Timestamptz
+	Detail     string
+}
+
 type User struct {
 	ID           int32
 	Email        string

@@ -16,6 +16,7 @@ import {
   type SearchParams,
   type SearchResponse,
   type SeatStatus,
+  type StatusResponse,
   type VerifyResponse,
   type WatchItem,
   type WatchRequest,
@@ -191,6 +192,7 @@ export const api = {
 
   /** Public, anonymous activity: worker cycles, USM traffic, seats that opened. */
   pulse: (signal?: AbortSignal) => request<PulseResponse>("/pulse", { auth: false, signal }),
+  status: (signal?: AbortSignal) => request<StatusResponse>("/status", { auth: false, signal }),
 
   admin: {
     overview: (signal?: AbortSignal) => request<AdminOverview>("/admin/overview", { signal }),

@@ -22,8 +22,14 @@ type cycleStats struct {
 
 func runCycle(ctx context.Context, client *usm.Client, cfg config, queries *db.Queries, sender *notify.EmailSender) {
 	start := time.Now()
+	touchProgress()
 	stats := pollSubjects(ctx, client, cfg, queries, sender)
 	requests, _ := client.TakeCounts()
+	latency, _ := client.TakeLatency()
+	if cfg.ProbeUSM {
+		reportClassSearch(stats, latency)
+	}
+	touchProgress()
 
 	err := queries.InsertPollCycle(ctx, db.InsertPollCycleParams{
 		StartedAt:       pgtype.Timestamptz{Time: start, Valid: true},
@@ -71,6 +77,7 @@ func pollSubjects(ctx context.Context, client *usm.Client, cfg config, queries *
 			q.Set("page", strconv.Itoa(page))
 
 			result, err := client.Search(ctx, q)
+			touchProgress()
 			if err != nil {
 				log.Println("error polling", subj, "page", page, ":", err)
 				stats.errors++

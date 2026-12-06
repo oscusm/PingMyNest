@@ -91,6 +91,22 @@ one request per `USM_REQUEST_GAP` (default `5s`). So:
 Student searches go through a 60s cache, so a registration rush costs USM one
 request per course per minute, not one per student.
 
+## Status page
+
+`pingmynest.lol/status` shows live uptime for the website, API, seat watcher,
+database, and email, plus USM's SOAR portal and Class Search, with 90 days of
+daily bars, 24h response times, and incidents. The **worker** runs the
+probes (so an API outage is still recorded) and writes `status_checks`,
+`status_daily`, and `status_incidents`; the API serves them at `/status`.
+
+USM stays lightly touched: soar.usm.edu gets one GET every 5 minutes, and
+Class Search health comes from the poller's own requests whenever anyone is
+watching anything (one extra request per 5 minutes only when nobody is).
+
+If the deploy fails at **Check deploy secrets**, the message names the
+secret to add. Secrets can live at the repository level or on the
+`production` environment.
+
 ## Day to day
 
 Watch memory on a 1 GB plan: `free -h` and `docker stats --no-stream`. If
