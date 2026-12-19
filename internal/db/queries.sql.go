@@ -254,6 +254,149 @@ func (q *Queries) BumpTokenVersion(ctx context.Context, id int32) (int32, error)
 	return token_version, err
 }
 
+const claimDueHoursSubscriptions = `-- name: ClaimDueHoursSubscriptions :many
+UPDATE hours_subscriptions s
+SET last_run_on = $1
+FROM users u
+WHERE u.id = s.user_id
+  AND u.verified
+  AND s.active
+  AND cardinality(s.place_ids) > 0
+  AND s.send_at <= $2
+  AND s.send_at >= $3
+  AND (s.last_run_on IS NULL OR s.last_run_on < $1)
+RETURNING s.user_id, u.email, s.place_ids, s.mode, s.by_email, s.by_push, s.unsubscribe_token
+`
+
+type ClaimDueHoursSubscriptionsParams struct {
+	Today         pgtype.Date
+	NowClock      pgtype.Time
+	EarliestClock pgtype.Time
+}
+
+type ClaimDueHoursSubscriptionsRow struct {
+	UserID           int32
+	Email            string
+	PlaceIds         []int32
+	Mode             string
+	ByEmail          bool
+	ByPush           bool
+	UnsubscribeToken string
+}
+
+// Claims the morning emails that are due: rows whose send time has passed
+// today (within the catch-up window) and that haven't been handled today.
+// Marking them first means a crash or a second worker never double-sends.
+func (q *Queries) ClaimDueHoursSubscriptions(ctx context.Context, arg ClaimDueHoursSubscriptionsParams) ([]ClaimDueHoursSubscriptionsRow, error) {
+	rows, err := q.db.Query(ctx, claimDueHoursSubscriptions, arg.Today, arg.NowClock, arg.EarliestClock)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []ClaimDueHoursSubscriptionsRow
+	for rows.Next() {
+		var i ClaimDueHoursSubscriptionsRow
+		if err := rows.Scan(
+			&i.UserID,
+			&i.Email,
+			&i.PlaceIds,
+			&i.Mode,
+			&i.ByEmail,
+			&i.ByPush,
+			&i.UnsubscribeToken,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const createException = `-- name: CreateException :one
+INSERT INTO place_exceptions (place_id, starts_on, ends_on, closed, opens_at, closes_at, note)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, place_id, starts_on, ends_on, closed, opens_at, closes_at, note, created_at
+`
+
+type CreateExceptionParams struct {
+	PlaceID  int32
+	StartsOn pgtype.Date
+	EndsOn   pgtype.Date
+	Closed   bool
+	OpensAt  pgtype.Time
+	ClosesAt pgtype.Time
+	Note     string
+}
+
+func (q *Queries) CreateException(ctx context.Context, arg CreateExceptionParams) (PlaceException, error) {
+	row := q.db.QueryRow(ctx, createException,
+		arg.PlaceID,
+		arg.StartsOn,
+		arg.EndsOn,
+		arg.Closed,
+		arg.OpensAt,
+		arg.ClosesAt,
+		arg.Note,
+	)
+	var i PlaceException
+	err := row.Scan(
+		&i.ID,
+		&i.PlaceID,
+		&i.StartsOn,
+		&i.EndsOn,
+		&i.Closed,
+		&i.OpensAt,
+		&i.ClosesAt,
+		&i.Note,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
+const createPlace = `-- name: CreatePlace :one
+INSERT INTO places (slug, name, category, location, source_url, sort, active)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING id, slug, name, category, location, source_url, sort, active, created_at
+`
+
+type CreatePlaceParams struct {
+	Slug      string
+	Name      string
+	Category  string
+	Location  string
+	SourceUrl string
+	Sort      int32
+	Active    bool
+}
+
+func (q *Queries) CreatePlace(ctx context.Context, arg CreatePlaceParams) (Place, error) {
+	row := q.db.QueryRow(ctx, createPlace,
+		arg.Slug,
+		arg.Name,
+		arg.Category,
+		arg.Location,
+		arg.SourceUrl,
+		arg.Sort,
+		arg.Active,
+	)
+	var i Place
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Category,
+		&i.Location,
+		&i.SourceUrl,
+		&i.Sort,
+		&i.Active,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const createRefreshToken = `-- name: CreateRefreshToken :exec
 INSERT INTO refresh_tokens (user_id, token_hash, expires_at, user_agent)
 VALUES ($1, $2, $3, $4)
@@ -274,6 +417,38 @@ func (q *Queries) CreateRefreshToken(ctx context.Context, arg CreateRefreshToken
 		arg.UserAgent,
 	)
 	return err
+}
+
+const createSchedule = `-- name: CreateSchedule :one
+INSERT INTO place_schedules (place_id, label, starts_on, ends_on)
+VALUES ($1, $2, $3, $4)
+RETURNING id, place_id, label, starts_on, ends_on, created_at
+`
+
+type CreateScheduleParams struct {
+	PlaceID  int32
+	Label    string
+	StartsOn pgtype.Date
+	EndsOn   pgtype.Date
+}
+
+func (q *Queries) CreateSchedule(ctx context.Context, arg CreateScheduleParams) (PlaceSchedule, error) {
+	row := q.db.QueryRow(ctx, createSchedule,
+		arg.PlaceID,
+		arg.Label,
+		arg.StartsOn,
+		arg.EndsOn,
+	)
+	var i PlaceSchedule
+	err := row.Scan(
+		&i.ID,
+		&i.PlaceID,
+		&i.Label,
+		&i.StartsOn,
+		&i.EndsOn,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const createUser = `-- name: CreateUser :one
@@ -350,12 +525,92 @@ func (q *Queries) DeactivateWatch(ctx context.Context, arg DeactivateWatchParams
 	return err
 }
 
+const deleteException = `-- name: DeleteException :execrows
+DELETE FROM place_exceptions WHERE id = $1
+`
+
+func (q *Queries) DeleteException(ctx context.Context, id int32) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteException, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const deleteExpiredRefreshTokens = `-- name: DeleteExpiredRefreshTokens :exec
 DELETE FROM refresh_tokens WHERE expires_at < now() - interval '7 days'
 `
 
 func (q *Queries) DeleteExpiredRefreshTokens(ctx context.Context) error {
 	_, err := q.db.Exec(ctx, deleteExpiredRefreshTokens)
+	return err
+}
+
+const deleteHoursSubscription = `-- name: DeleteHoursSubscription :exec
+DELETE FROM hours_subscriptions WHERE user_id = $1
+`
+
+func (q *Queries) DeleteHoursSubscription(ctx context.Context, userID int32) error {
+	_, err := q.db.Exec(ctx, deleteHoursSubscription, userID)
+	return err
+}
+
+const deletePlace = `-- name: DeletePlace :execrows
+DELETE FROM places WHERE id = $1
+`
+
+func (q *Queries) DeletePlace(ctx context.Context, id int32) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePlace, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deletePushSubscription = `-- name: DeletePushSubscription :execrows
+DELETE FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2
+`
+
+type DeletePushSubscriptionParams struct {
+	UserID   int32
+	Endpoint string
+}
+
+func (q *Queries) DeletePushSubscription(ctx context.Context, arg DeletePushSubscriptionParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePushSubscription, arg.UserID, arg.Endpoint)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deletePushSubscriptionByEndpoint = `-- name: DeletePushSubscriptionByEndpoint :exec
+DELETE FROM push_subscriptions WHERE endpoint = $1
+`
+
+func (q *Queries) DeletePushSubscriptionByEndpoint(ctx context.Context, endpoint string) error {
+	_, err := q.db.Exec(ctx, deletePushSubscriptionByEndpoint, endpoint)
+	return err
+}
+
+const deleteSchedule = `-- name: DeleteSchedule :execrows
+DELETE FROM place_schedules WHERE id = $1
+`
+
+func (q *Queries) DeleteSchedule(ctx context.Context, id int32) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteSchedule, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deleteScheduleHours = `-- name: DeleteScheduleHours :exec
+DELETE FROM place_schedule_hours WHERE schedule_id = $1
+`
+
+func (q *Queries) DeleteScheduleHours(ctx context.Context, scheduleID int32) error {
+	_, err := q.db.Exec(ctx, deleteScheduleHours, scheduleID)
 	return err
 }
 
@@ -459,6 +714,51 @@ func (q *Queries) GetDistinctWatchedSubjects(ctx context.Context) ([]string, err
 		return nil, err
 	}
 	return items, nil
+}
+
+const getHoursSubscription = `-- name: GetHoursSubscription :one
+SELECT user_id, place_ids, send_at, mode, by_email, by_push, active, last_run_on, last_sent_at, unsubscribe_token, created_at, updated_at FROM hours_subscriptions WHERE user_id = $1
+`
+
+func (q *Queries) GetHoursSubscription(ctx context.Context, userID int32) (HoursSubscription, error) {
+	row := q.db.QueryRow(ctx, getHoursSubscription, userID)
+	var i HoursSubscription
+	err := row.Scan(
+		&i.UserID,
+		&i.PlaceIds,
+		&i.SendAt,
+		&i.Mode,
+		&i.ByEmail,
+		&i.ByPush,
+		&i.Active,
+		&i.LastRunOn,
+		&i.LastSentAt,
+		&i.UnsubscribeToken,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const getPlace = `-- name: GetPlace :one
+SELECT id, slug, name, category, location, source_url, sort, active, created_at FROM places WHERE id = $1
+`
+
+func (q *Queries) GetPlace(ctx context.Context, id int32) (Place, error) {
+	row := q.db.QueryRow(ctx, getPlace, id)
+	var i Place
+	err := row.Scan(
+		&i.ID,
+		&i.Slug,
+		&i.Name,
+		&i.Category,
+		&i.Location,
+		&i.SourceUrl,
+		&i.Sort,
+		&i.Active,
+		&i.CreatedAt,
+	)
+	return i, err
 }
 
 const getRefreshToken = `-- name: GetRefreshToken :one
@@ -614,6 +914,33 @@ func (q *Queries) GetWatchesForEmail(ctx context.Context, email string) ([]GetWa
 	return items, nil
 }
 
+const hoursSubscriptionTotals = `-- name: HoursSubscriptionTotals :one
+SELECT count(*) FILTER (WHERE active)::int AS active,
+       count(*) FILTER (WHERE active AND mode = 'daily')::int AS daily,
+       count(*) FILTER (WHERE active AND mode = 'changes')::int AS changes,
+       count(*) FILTER (WHERE last_sent_at >= now() - interval '1 day')::int AS sent_today
+FROM hours_subscriptions
+`
+
+type HoursSubscriptionTotalsRow struct {
+	Active    int32
+	Daily     int32
+	Changes   int32
+	SentToday int32
+}
+
+func (q *Queries) HoursSubscriptionTotals(ctx context.Context) (HoursSubscriptionTotalsRow, error) {
+	row := q.db.QueryRow(ctx, hoursSubscriptionTotals)
+	var i HoursSubscriptionTotalsRow
+	err := row.Scan(
+		&i.Active,
+		&i.Daily,
+		&i.Changes,
+		&i.SentToday,
+	)
+	return i, err
+}
+
 const insertPollCycle = `-- name: InsertPollCycle :exec
 INSERT INTO poll_cycles (started_at, duration_ms, subjects, sections_checked, usm_requests, openings, errors)
 VALUES ($1, $2, $3, $4, $5, $6, $7)
@@ -660,6 +987,28 @@ func (q *Queries) InsertResolvedStatusIncident(ctx context.Context, arg InsertRe
 		arg.StartedAt,
 		arg.ResolvedAt,
 		arg.Detail,
+	)
+	return err
+}
+
+const insertScheduleHour = `-- name: InsertScheduleHour :exec
+INSERT INTO place_schedule_hours (schedule_id, weekday, opens_at, closes_at)
+VALUES ($1, $2, $3, $4)
+`
+
+type InsertScheduleHourParams struct {
+	ScheduleID int32
+	Weekday    int16
+	OpensAt    pgtype.Time
+	ClosesAt   pgtype.Time
+}
+
+func (q *Queries) InsertScheduleHour(ctx context.Context, arg InsertScheduleHourParams) error {
+	_, err := q.db.Exec(ctx, insertScheduleHour,
+		arg.ScheduleID,
+		arg.Weekday,
+		arg.OpensAt,
+		arg.ClosesAt,
 	)
 	return err
 }
@@ -744,6 +1093,304 @@ func (q *Queries) LatestStatusChecks(ctx context.Context) ([]LatestStatusChecksR
 		return nil, err
 	}
 	return items, nil
+}
+
+const listAllExceptions = `-- name: ListAllExceptions :many
+SELECT id, place_id, starts_on, ends_on, closed, opens_at, closes_at, note, created_at FROM place_exceptions ORDER BY starts_on DESC, id DESC
+`
+
+func (q *Queries) ListAllExceptions(ctx context.Context) ([]PlaceException, error) {
+	rows, err := q.db.Query(ctx, listAllExceptions)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PlaceException
+	for rows.Next() {
+		var i PlaceException
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlaceID,
+			&i.StartsOn,
+			&i.EndsOn,
+			&i.Closed,
+			&i.OpensAt,
+			&i.ClosesAt,
+			&i.Note,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAllSchedules = `-- name: ListAllSchedules :many
+SELECT id, place_id, label, starts_on, ends_on, created_at FROM place_schedules ORDER BY place_id, starts_on DESC
+`
+
+func (q *Queries) ListAllSchedules(ctx context.Context) ([]PlaceSchedule, error) {
+	rows, err := q.db.Query(ctx, listAllSchedules)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PlaceSchedule
+	for rows.Next() {
+		var i PlaceSchedule
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlaceID,
+			&i.Label,
+			&i.StartsOn,
+			&i.EndsOn,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listExceptionsBetween = `-- name: ListExceptionsBetween :many
+SELECT id, place_id, starts_on, ends_on, closed, opens_at, closes_at, note, created_at FROM place_exceptions
+WHERE ends_on >= $1 AND starts_on <= $2
+ORDER BY place_id, starts_on
+`
+
+type ListExceptionsBetweenParams struct {
+	FromDay pgtype.Date
+	ToDay   pgtype.Date
+}
+
+func (q *Queries) ListExceptionsBetween(ctx context.Context, arg ListExceptionsBetweenParams) ([]PlaceException, error) {
+	rows, err := q.db.Query(ctx, listExceptionsBetween, arg.FromDay, arg.ToDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PlaceException
+	for rows.Next() {
+		var i PlaceException
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlaceID,
+			&i.StartsOn,
+			&i.EndsOn,
+			&i.Closed,
+			&i.OpensAt,
+			&i.ClosesAt,
+			&i.Note,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listHoursSources = `-- name: ListHoursSources :many
+SELECT url, label, hash, checked_at, changed_at, reviewed_at, error FROM hours_sources ORDER BY label
+`
+
+func (q *Queries) ListHoursSources(ctx context.Context) ([]HoursSource, error) {
+	rows, err := q.db.Query(ctx, listHoursSources)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []HoursSource
+	for rows.Next() {
+		var i HoursSource
+		if err := rows.Scan(
+			&i.Url,
+			&i.Label,
+			&i.Hash,
+			&i.CheckedAt,
+			&i.ChangedAt,
+			&i.ReviewedAt,
+			&i.Error,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPlaces = `-- name: ListPlaces :many
+
+SELECT id, slug, name, category, location, source_url, sort, active, created_at FROM places ORDER BY sort, name
+`
+
+// ---------- campus hours ----------
+func (q *Queries) ListPlaces(ctx context.Context) ([]Place, error) {
+	rows, err := q.db.Query(ctx, listPlaces)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Place
+	for rows.Next() {
+		var i Place
+		if err := rows.Scan(
+			&i.ID,
+			&i.Slug,
+			&i.Name,
+			&i.Category,
+			&i.Location,
+			&i.SourceUrl,
+			&i.Sort,
+			&i.Active,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listPushSubscriptions = `-- name: ListPushSubscriptions :many
+SELECT id, user_id, endpoint, p256dh, auth, user_agent, created_at, last_used_at FROM push_subscriptions WHERE user_id = $1 ORDER BY created_at
+`
+
+func (q *Queries) ListPushSubscriptions(ctx context.Context, userID int32) ([]PushSubscription, error) {
+	rows, err := q.db.Query(ctx, listPushSubscriptions, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PushSubscription
+	for rows.Next() {
+		var i PushSubscription
+		if err := rows.Scan(
+			&i.ID,
+			&i.UserID,
+			&i.Endpoint,
+			&i.P256dh,
+			&i.Auth,
+			&i.UserAgent,
+			&i.CreatedAt,
+			&i.LastUsedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listScheduleHours = `-- name: ListScheduleHours :many
+SELECT id, schedule_id, weekday, opens_at, closes_at FROM place_schedule_hours
+WHERE schedule_id = ANY($1::int[])
+ORDER BY schedule_id, weekday, opens_at
+`
+
+func (q *Queries) ListScheduleHours(ctx context.Context, scheduleIds []int32) ([]PlaceScheduleHour, error) {
+	rows, err := q.db.Query(ctx, listScheduleHours, scheduleIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PlaceScheduleHour
+	for rows.Next() {
+		var i PlaceScheduleHour
+		if err := rows.Scan(
+			&i.ID,
+			&i.ScheduleID,
+			&i.Weekday,
+			&i.OpensAt,
+			&i.ClosesAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listSchedulesBetween = `-- name: ListSchedulesBetween :many
+SELECT id, place_id, label, starts_on, ends_on, created_at FROM place_schedules
+WHERE ends_on >= $1 AND starts_on <= $2
+ORDER BY place_id, starts_on
+`
+
+type ListSchedulesBetweenParams struct {
+	FromDay pgtype.Date
+	ToDay   pgtype.Date
+}
+
+func (q *Queries) ListSchedulesBetween(ctx context.Context, arg ListSchedulesBetweenParams) ([]PlaceSchedule, error) {
+	rows, err := q.db.Query(ctx, listSchedulesBetween, arg.FromDay, arg.ToDay)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PlaceSchedule
+	for rows.Next() {
+		var i PlaceSchedule
+		if err := rows.Scan(
+			&i.ID,
+			&i.PlaceID,
+			&i.Label,
+			&i.StartsOn,
+			&i.EndsOn,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const markHoursEmailSent = `-- name: MarkHoursEmailSent :exec
+UPDATE hours_subscriptions SET last_sent_at = now() WHERE user_id = $1
+`
+
+func (q *Queries) MarkHoursEmailSent(ctx context.Context, userID int32) error {
+	_, err := q.db.Exec(ctx, markHoursEmailSent, userID)
+	return err
+}
+
+const markHoursSourceReviewed = `-- name: MarkHoursSourceReviewed :execrows
+UPDATE hours_sources SET reviewed_at = now() WHERE url = $1
+`
+
+func (q *Queries) MarkHoursSourceReviewed(ctx context.Context, url string) (int64, error) {
+	result, err := q.db.Exec(ctx, markHoursSourceReviewed, url)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const markTokenUsed = `-- name: MarkTokenUsed :exec
@@ -878,6 +1525,22 @@ func (q *Queries) PruneStatus(ctx context.Context) error {
 	return err
 }
 
+const pushSubscriptionTotals = `-- name: PushSubscriptionTotals :one
+SELECT count(*)::int AS devices, count(DISTINCT user_id)::int AS users FROM push_subscriptions
+`
+
+type PushSubscriptionTotalsRow struct {
+	Devices int32
+	Users   int32
+}
+
+func (q *Queries) PushSubscriptionTotals(ctx context.Context) (PushSubscriptionTotalsRow, error) {
+	row := q.db.QueryRow(ctx, pushSubscriptionTotals)
+	var i PushSubscriptionTotalsRow
+	err := row.Scan(&i.Devices, &i.Users)
+	return i, err
+}
+
 const recentPollCycles = `-- name: RecentPollCycles :many
 SELECT id, started_at, duration_ms, subjects, sections_checked, usm_requests, openings, errors FROM poll_cycles ORDER BY started_at DESC LIMIT $1
 `
@@ -944,6 +1607,26 @@ func (q *Queries) RecentSeatEvents(ctx context.Context, limit int32) ([]SeatEven
 		return nil, err
 	}
 	return items, nil
+}
+
+const recordHoursSourceCheck = `-- name: RecordHoursSourceCheck :exec
+UPDATE hours_sources
+SET checked_at = now(),
+    error = $1,
+    changed_at = CASE WHEN $2::text <> '' AND hash <> '' AND hash <> $2::text THEN now() ELSE changed_at END,
+    hash = CASE WHEN $2::text <> '' THEN $2::text ELSE hash END
+WHERE url = $3
+`
+
+type RecordHoursSourceCheckParams struct {
+	Error string
+	Hash  string
+	Url   string
+}
+
+func (q *Queries) RecordHoursSourceCheck(ctx context.Context, arg RecordHoursSourceCheckParams) error {
+	_, err := q.db.Exec(ctx, recordHoursSourceCheck, arg.Error, arg.Hash, arg.Url)
+	return err
 }
 
 const recordStatusCheck = `-- name: RecordStatusCheck :exec
@@ -1155,6 +1838,15 @@ func (q *Queries) StatusLatencyHourly(ctx context.Context, checkedAt pgtype.Time
 	return items, nil
 }
 
+const touchPushSubscription = `-- name: TouchPushSubscription :exec
+UPDATE push_subscriptions SET last_used_at = now() WHERE id = $1
+`
+
+func (q *Queries) TouchPushSubscription(ctx context.Context, id int32) error {
+	_, err := q.db.Exec(ctx, touchPushSubscription, id)
+	return err
+}
+
 const uSMTrafficSince = `-- name: USMTrafficSince :many
 SELECT hour, source, requests, cache_hits FROM usm_traffic
 WHERE hour >= $1 ORDER BY hour
@@ -1183,6 +1875,152 @@ func (q *Queries) USMTrafficSince(ctx context.Context, hour pgtype.Timestamptz) 
 		return nil, err
 	}
 	return items, nil
+}
+
+const unsubscribeHoursByToken = `-- name: UnsubscribeHoursByToken :execrows
+UPDATE hours_subscriptions SET active = false, updated_at = now()
+WHERE unsubscribe_token = $1
+`
+
+func (q *Queries) UnsubscribeHoursByToken(ctx context.Context, unsubscribeToken string) (int64, error) {
+	result, err := q.db.Exec(ctx, unsubscribeHoursByToken, unsubscribeToken)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updatePlace = `-- name: UpdatePlace :execrows
+UPDATE places SET slug = $2, name = $3, category = $4, location = $5, source_url = $6, sort = $7, active = $8
+WHERE id = $1
+`
+
+type UpdatePlaceParams struct {
+	ID        int32
+	Slug      string
+	Name      string
+	Category  string
+	Location  string
+	SourceUrl string
+	Sort      int32
+	Active    bool
+}
+
+func (q *Queries) UpdatePlace(ctx context.Context, arg UpdatePlaceParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updatePlace,
+		arg.ID,
+		arg.Slug,
+		arg.Name,
+		arg.Category,
+		arg.Location,
+		arg.SourceUrl,
+		arg.Sort,
+		arg.Active,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const updateSchedule = `-- name: UpdateSchedule :execrows
+UPDATE place_schedules SET label = $2, starts_on = $3, ends_on = $4 WHERE id = $1
+`
+
+type UpdateScheduleParams struct {
+	ID       int32
+	Label    string
+	StartsOn pgtype.Date
+	EndsOn   pgtype.Date
+}
+
+func (q *Queries) UpdateSchedule(ctx context.Context, arg UpdateScheduleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, updateSchedule,
+		arg.ID,
+		arg.Label,
+		arg.StartsOn,
+		arg.EndsOn,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const upsertHoursSubscription = `-- name: UpsertHoursSubscription :one
+INSERT INTO hours_subscriptions (user_id, place_ids, send_at, mode, by_email, by_push, active, unsubscribe_token)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (user_id) DO UPDATE
+SET place_ids = EXCLUDED.place_ids, send_at = EXCLUDED.send_at, mode = EXCLUDED.mode,
+    by_email = EXCLUDED.by_email, by_push = EXCLUDED.by_push,
+    active = EXCLUDED.active, updated_at = now()
+RETURNING user_id, place_ids, send_at, mode, by_email, by_push, active, last_run_on, last_sent_at, unsubscribe_token, created_at, updated_at
+`
+
+type UpsertHoursSubscriptionParams struct {
+	UserID           int32
+	PlaceIds         []int32
+	SendAt           pgtype.Time
+	Mode             string
+	ByEmail          bool
+	ByPush           bool
+	Active           bool
+	UnsubscribeToken string
+}
+
+func (q *Queries) UpsertHoursSubscription(ctx context.Context, arg UpsertHoursSubscriptionParams) (HoursSubscription, error) {
+	row := q.db.QueryRow(ctx, upsertHoursSubscription,
+		arg.UserID,
+		arg.PlaceIds,
+		arg.SendAt,
+		arg.Mode,
+		arg.ByEmail,
+		arg.ByPush,
+		arg.Active,
+		arg.UnsubscribeToken,
+	)
+	var i HoursSubscription
+	err := row.Scan(
+		&i.UserID,
+		&i.PlaceIds,
+		&i.SendAt,
+		&i.Mode,
+		&i.ByEmail,
+		&i.ByPush,
+		&i.Active,
+		&i.LastRunOn,
+		&i.LastSentAt,
+		&i.UnsubscribeToken,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const upsertPushSubscription = `-- name: UpsertPushSubscription :exec
+INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, user_agent)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (endpoint) DO UPDATE
+SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, user_agent = EXCLUDED.user_agent
+`
+
+type UpsertPushSubscriptionParams struct {
+	UserID    int32
+	Endpoint  string
+	P256dh    string
+	Auth      string
+	UserAgent string
+}
+
+func (q *Queries) UpsertPushSubscription(ctx context.Context, arg UpsertPushSubscriptionParams) error {
+	_, err := q.db.Exec(ctx, upsertPushSubscription,
+		arg.UserID,
+		arg.Endpoint,
+		arg.P256dh,
+		arg.Auth,
+		arg.UserAgent,
+	)
+	return err
 }
 
 const upsertSection = `-- name: UpsertSection :exec

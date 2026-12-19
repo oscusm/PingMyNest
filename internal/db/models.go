@@ -8,6 +8,72 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type HoursSource struct {
+	Url        string
+	Label      string
+	Hash       string
+	CheckedAt  pgtype.Timestamptz
+	ChangedAt  pgtype.Timestamptz
+	ReviewedAt pgtype.Timestamptz
+	Error      string
+}
+
+type HoursSubscription struct {
+	UserID           int32
+	PlaceIds         []int32
+	SendAt           pgtype.Time
+	Mode             string
+	ByEmail          bool
+	ByPush           bool
+	Active           bool
+	LastRunOn        pgtype.Date
+	LastSentAt       pgtype.Timestamptz
+	UnsubscribeToken string
+	CreatedAt        pgtype.Timestamptz
+	UpdatedAt        pgtype.Timestamptz
+}
+
+type Place struct {
+	ID        int32
+	Slug      string
+	Name      string
+	Category  string
+	Location  string
+	SourceUrl string
+	Sort      int32
+	Active    bool
+	CreatedAt pgtype.Timestamptz
+}
+
+type PlaceException struct {
+	ID        int32
+	PlaceID   int32
+	StartsOn  pgtype.Date
+	EndsOn    pgtype.Date
+	Closed    bool
+	OpensAt   pgtype.Time
+	ClosesAt  pgtype.Time
+	Note      string
+	CreatedAt pgtype.Timestamptz
+}
+
+type PlaceSchedule struct {
+	ID        int32
+	PlaceID   int32
+	Label     string
+	StartsOn  pgtype.Date
+	EndsOn    pgtype.Date
+	CreatedAt pgtype.Timestamptz
+}
+
+type PlaceScheduleHour struct {
+	ID         int32
+	ScheduleID int32
+	Weekday    int16
+	OpensAt    pgtype.Time
+	ClosesAt   pgtype.Time
+}
+
 type PollCycle struct {
 	ID              int64
 	StartedAt       pgtype.Timestamptz
@@ -17,6 +83,17 @@ type PollCycle struct {
 	UsmRequests     int32
 	Openings        int32
 	Errors          int32
+}
+
+type PushSubscription struct {
+	ID         int32
+	UserID     int32
+	Endpoint   string
+	P256dh     string
+	Auth       string
+	UserAgent  string
+	CreatedAt  pgtype.Timestamptz
+	LastUsedAt pgtype.Timestamptz
 }
 
 type RefreshToken struct {

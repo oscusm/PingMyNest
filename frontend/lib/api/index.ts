@@ -14,6 +14,21 @@ export { getApiConfig, apiUrl } from "./config";
 export { ApiError } from "./client";
 export type { ApiConfig } from "./config";
 export type {
+  AdminException,
+  AdminHours,
+  AdminHoursSource,
+  AdminPlace,
+  AdminSchedule,
+  BoardPlace,
+  HoursBoard,
+  HoursDay,
+  HoursMode,
+  HoursSubscription,
+  HoursSubscriptionRequest,
+  HoursWindow,
+  PlaceCategory,
+  PushKey,
+  ScheduleHour,
   AdminOverview,
   AdminSeatEvent,
   AdminSession,

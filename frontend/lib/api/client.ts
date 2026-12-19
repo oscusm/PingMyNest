@@ -7,7 +7,15 @@ import {
   type AdminUser,
   type AdminUserDetail,
   type AdminWatch,
+  type AdminHours,
+  type AdminPlace,
+  type AdminSchedule,
+  type AdminException,
   type ClassSection,
+  type HoursBoard,
+  type HoursSubscription,
+  type HoursSubscriptionRequest,
+  type PushKey,
   type HealthResponse,
   type MeResponse,
   type MessageResponse,
@@ -194,6 +202,23 @@ export const api = {
   pulse: (signal?: AbortSignal) => request<PulseResponse>("/pulse", { auth: false, signal }),
   status: (signal?: AbortSignal) => request<StatusResponse>("/status", { auth: false, signal }),
 
+  /** Public: what's open now and this week's hours. */
+  hours: (signal?: AbortSignal) => request<HoursBoard>("/hours", { auth: false, signal }),
+  hoursSubscription: (signal?: AbortSignal) => request<HoursSubscription>("/hours/subscription", { signal }),
+  saveHoursSubscription: (body: HoursSubscriptionRequest) =>
+    request<HoursSubscription>("/hours/subscription", { method: "PUT", body }),
+  deleteHoursSubscription: () => request<MessageResponse>("/hours/subscription", { method: "DELETE" }),
+  /** The email's unsubscribe link; works signed out. */
+  unsubscribeHours: (token: string) =>
+    request<MessageResponse>("/hours/unsubscribe", { method: "POST", auth: false, body: { token } }),
+
+  pushKey: (signal?: AbortSignal) => request<PushKey>("/push/key", { auth: false, signal }),
+  pushSubscribe: (sub: PushSubscriptionJSON) =>
+    request<MessageResponse>("/push/subscribe", { method: "POST", body: sub }),
+  pushUnsubscribe: (endpoint: string) =>
+    request<MessageResponse>("/push/unsubscribe", { method: "POST", body: { endpoint } }),
+  pushTest: () => request<MessageResponse>("/push/test", { method: "POST" }),
+
   admin: {
     overview: (signal?: AbortSignal) => request<AdminOverview>("/admin/overview", { signal }),
     users: (signal?: AbortSignal) => request<AdminUser[]>("/admin/users", { signal }),
@@ -209,6 +234,22 @@ export const api = {
     cycles: (limit = 200, signal?: AbortSignal) =>
       request<PulseCycle[]>("/admin/cycles", { query: { limit }, signal }),
     testAlert: () => request<MessageResponse>("/admin/test-alert", { method: "POST" }),
+
+    hours: (signal?: AbortSignal) => request<AdminHours>("/admin/hours", { signal }),
+    createPlace: (p: Omit<AdminPlace, "id">) => request<MessageResponse>("/admin/places", { method: "POST", body: p }),
+    updatePlace: (p: AdminPlace) => request<MessageResponse>(`/admin/places/${p.id}`, { method: "PUT", body: p }),
+    deletePlace: (id: number) => request<MessageResponse>(`/admin/places/${id}`, { method: "DELETE" }),
+    createSchedule: (s: Omit<AdminSchedule, "id">) =>
+      request<MessageResponse>("/admin/schedules", { method: "POST", body: s }),
+    updateSchedule: (s: AdminSchedule) =>
+      request<MessageResponse>(`/admin/schedules/${s.id}`, { method: "PUT", body: s }),
+    deleteSchedule: (id: number) => request<MessageResponse>(`/admin/schedules/${id}`, { method: "DELETE" }),
+    createException: (e: Omit<AdminException, "id">) =>
+      request<MessageResponse>("/admin/exceptions", { method: "POST", body: e }),
+    deleteException: (id: number) => request<MessageResponse>(`/admin/exceptions/${id}`, { method: "DELETE" }),
+    sourceReviewed: (url: string) =>
+      request<MessageResponse>("/admin/hours-sources/reviewed", { method: "POST", body: { url } }),
+    testHoursEmail: () => request<MessageResponse>("/admin/hours/test-email", { method: "POST" }),
   },
 };
 

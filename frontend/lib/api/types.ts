@@ -281,3 +281,127 @@ export type StatusResponse = {
   groups: { name: string; components: StatusComponent[] }[];
   incidents: StatusIncident[];
 };
+
+/* ---------- campus hours ---------- */
+
+export type HoursWindow = { opens: string; closes: string; label: string };
+
+export type HoursDay = {
+  date: string;
+  weekday: string;
+  known: boolean;
+  closed: boolean;
+  windows: HoursWindow[];
+  /** "6 AM – 10:30 PM", "Closed", "No hours posted" */
+  summary: string;
+  /** schedule in effect, e.g. "Fall 2026" */
+  label: string;
+  note: string;
+  unusual: boolean;
+  usual_summary: string;
+};
+
+export type PlaceCategory = "rec" | "dining";
+
+export type BoardPlace = {
+  id: number;
+  slug: string;
+  name: string;
+  category: PlaceCategory;
+  location: string;
+  source_url: string;
+  status: {
+    known: boolean;
+    open: boolean;
+    closing_soon: boolean;
+    change_at: string | null;
+    /** "Closes 10:30 PM", "Opens tomorrow 6 AM" */
+    label: string;
+  };
+  today: HoursDay;
+  week: HoursDay[];
+};
+
+export type HoursBoard = {
+  generated_at: string;
+  today: string;
+  places: BoardPlace[];
+};
+
+export type HoursMode = "changes" | "daily";
+
+export type HoursSubscription = {
+  subscribed: boolean;
+  active: boolean;
+  place_ids: number[];
+  send_at: string;
+  mode: HoursMode;
+  by_email: boolean;
+  by_push: boolean;
+  last_sent_at: string | null;
+  /** devices with notifications on, across browsers */
+  devices: number;
+};
+
+export type HoursSubscriptionRequest = {
+  place_ids: number[];
+  send_at: string;
+  mode: HoursMode;
+  by_email: boolean;
+  by_push: boolean;
+  active?: boolean;
+};
+
+export type PushKey = { enabled: boolean; public_key: string };
+
+export type AdminPlace = {
+  id: number;
+  slug: string;
+  name: string;
+  category: PlaceCategory;
+  location: string;
+  source_url: string;
+  sort: number;
+  active: boolean;
+};
+
+export type ScheduleHour = { weekday: number; opens: string; closes: string };
+
+export type AdminSchedule = {
+  id: number;
+  place_id: number;
+  label: string;
+  starts_on: string;
+  ends_on: string;
+  hours: ScheduleHour[];
+};
+
+export type AdminException = {
+  id: number;
+  place_id: number;
+  starts_on: string;
+  ends_on: string;
+  closed: boolean;
+  opens: string;
+  closes: string;
+  note: string;
+};
+
+export type AdminHoursSource = {
+  url: string;
+  label: string;
+  checked_at: string | null;
+  changed_at: string | null;
+  reviewed_at: string | null;
+  error: string;
+  needs_review: boolean;
+};
+
+export type AdminHours = {
+  places: AdminPlace[];
+  schedules: AdminSchedule[];
+  exceptions: AdminException[];
+  sources: AdminHoursSource[];
+  subscribers: { active: number; daily: number; changes: number; sent_today: number };
+  push: { enabled: boolean; devices: number; users: number };
+};

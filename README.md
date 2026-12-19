@@ -65,6 +65,15 @@ replica --list                  # see what's populated
 replica --down                  # stop the background server
 ```
 
+## Campus hours
+
+`/open` shows what's open right now at the Payne Center and campus dining, and students can sign up for a morning note at a time they pick (by default only on days with unusual hours: breaks, closures, game days), by email and/or push notification.
+
+- **Data:** admins enter hours in `/admin?tab=hours`: a weekly schedule per place per semester, shorter interim schedules on top (the shortest range covering a day wins; the longest one counts as "usual"), and exceptions for closures or special hours. The rules live in `internal/hours`.
+- **Sources:** Campus Rec posts hours as images and PDFs and Eagle Dining's site loads them from a private API, so neither is read automatically. Instead the worker re-reads Campus Rec's hours pages every 6 hours and emails `ADMIN_EMAILS` when the content changes.
+- **Delivery:** the worker checks each minute for notes that are due (a 3-hour catch-up window if it was down), claims them so nobody gets two, and sends. Emails carry one-click unsubscribe headers.
+- **Push:** set `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` (from `go run ./cmd/api -gen-vapid`) on both the api and worker. Seat alerts also go to devices with notifications on. iPhones only allow push for sites added to the Home Screen; `app/manifest.ts` makes that possible.
+
 ## Data source
 
 PingTheNest polls USM's public, unauthenticated Class Search endpoint (the same one the university's own course catalog page uses), no student login or private data is accessed. Polling is rate-limited and conservative by design to avoid unnecessary load on USM's servers. USM's iTech department has been notified about this tool.

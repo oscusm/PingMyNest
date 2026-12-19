@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: url("/"), changeFrequency: "weekly", priority: 1 },
     { url: url("/notify-when-class-opens"), changeFrequency: "monthly", priority: 0.9 },
     { url: url("/search"), changeFrequency: "daily", priority: 0.9 },
+    { url: url("/open"), changeFrequency: "daily", priority: 0.9 },
     { url: url("/schedule"), changeFrequency: "monthly", priority: 0.8 },
     { url: url("/courses"), changeFrequency: "monthly", priority: 0.8 },
     { url: url("/prereqs"), changeFrequency: "monthly", priority: 0.6 },
