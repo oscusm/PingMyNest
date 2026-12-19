@@ -77,6 +77,7 @@ func pollSubjects(ctx context.Context, client *usm.Client, cfg config, queries *
 			q.Set("page", strconv.Itoa(page))
 
 			result, err := client.Search(ctx, q)
+			checkedAt := time.Now() // what alerts report as when the seat was seen
 			touchProgress()
 			if err != nil {
 				log.Println("error polling", subj, "page", page, ":", err)
@@ -87,7 +88,7 @@ func pollSubjects(ctx context.Context, client *usm.Client, cfg config, queries *
 			for _, s := range result.Classes {
 				classes = append(classes, s.Flatten())
 			}
-			stats.openings += checkForOpenings(ctx, queries, sender, classes)
+			stats.openings += checkForOpenings(ctx, queries, sender, classes, checkedAt)
 			stats.sections += len(classes)
 			if page >= result.PageCount {
 				break
@@ -99,8 +100,9 @@ func pollSubjects(ctx context.Context, client *usm.Client, cfg config, queries *
 }
 
 // checkForOpenings stores the latest seat counts and alerts watchers of every
-// section that went from full to open. It returns how many sections opened.
-func checkForOpenings(ctx context.Context, queries *db.Queries, sender *notify.EmailSender, classes []usm.ClassSection) int {
+// section that went from full to open. checkedAt is when USM returned these
+// counts. It returns how many sections opened.
+func checkForOpenings(ctx context.Context, queries *db.Queries, sender *notify.EmailSender, classes []usm.ClassSection, checkedAt time.Time) int {
 	opened := 0
 	for _, c := range classes {
 		prevAvail, lookupErr := queries.GetSectionLastAvail(ctx, int32(c.ClassNbr))
@@ -123,7 +125,7 @@ func checkForOpenings(ctx context.Context, queries *db.Queries, sender *notify.E
 		if seen && prevAvail.Valid && prevAvail.Int32 == 0 && c.EnrollmentAvail > 0 {
 			log.Printf("SEAT OPENED: %s %s-%s (%s) - now %d available\n",
 				c.Subject, c.CatalogNbr, c.ClassSection, c.Descr, c.EnrollmentAvail)
-			watchers, notified := notifyWatchers(ctx, queries, sender, int32(c.ClassNbr), c.Subject, c.CatalogNbr, c.ClassSection, c.Descr, c.EnrollmentAvail)
+			watchers, notified := notifyWatchers(ctx, queries, sender, int32(c.ClassNbr), c.Subject, c.CatalogNbr, c.ClassSection, c.Descr, c.EnrollmentAvail, checkedAt)
 			opened++
 			err := queries.InsertSeatEvent(ctx, db.InsertSeatEventParams{
 				ClassNbr:     int32(c.ClassNbr),

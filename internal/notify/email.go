@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"strings"
 	"time"
+	_ "time/tzdata" // campusTime must load even where the OS has no zoneinfo
 )
 
 const resendURL = "https://api.resend.com/emails"
@@ -109,30 +110,48 @@ func (s *EmailSender) SendVerificationEmail(toEmail, link string) error {
 	})
 }
 
-func (s *EmailSender) SendSeatOpenedEmail(toEmail, subject, catalogNbr, section, descr string, avail int) error {
+// campusTime is USM's time zone: alert times are shown as students' clocks read them.
+var campusTime = func() *time.Location {
+	loc, err := time.LoadLocation("America/Chicago")
+	if err != nil {
+		panic(err) // embedded by time/tzdata, so this cannot happen
+	}
+	return loc
+}()
+
+// FormatDetectedAt is how alerts show when a seat was seen open,
+// e.g. "11:00:42 AM CST on Tue, Dec 15".
+func FormatDetectedAt(t time.Time) string {
+	return t.In(campusTime).Format("3:04:05 PM MST on Mon, Jan 2")
+}
+
+// SendSeatOpenedEmail alerts a watcher. detectedAt is when the poller saw the
+// seat open; it is shown so students can tell how fresh the count is.
+func (s *EmailSender) SendSeatOpenedEmail(toEmail, subject, catalogNbr, section, descr string, avail int, detectedAt time.Time) error {
 	course := fmt.Sprintf("%s %s", subject, catalogNbr)
 	seats := fmt.Sprintf("%d seat", avail)
 	if avail != 1 {
 		seats += "s"
 	}
+	seen := FormatDetectedAt(detectedAt)
 	searchLink := s.FrontendURL + "/search?q=" + strings.ReplaceAll(course, " ", "+")
 	// every link stays on our domain; /go/soar redirects to soar.usm.edu
 	soarURL := s.FrontendURL + "/go/soar"
 
 	plain := fmt.Sprintf(
-		"A seat just opened in %s section %s (%s).\n%s available right now. Register in SOAR before it fills again: %s\n\n"+
-			"This watch is now off. Turn it back on from your nest if you miss it: %s/watches\n\n- PingMyNest",
-		course, section, descr, seats, soarURL, s.FrontendURL,
+		"A seat just opened in %s section %s (%s).\n%s open when we checked SOAR at %s. Register before it fills again: %s\n\n"+
+			"Another student may take it first. This watch is now off. Turn it back on from your nest if you miss it: %s/watches\n\n- PingMyNest",
+		course, section, descr, seats, seen, soarURL, s.FrontendURL,
 	)
 	e := html.EscapeString
 	body := fmt.Sprintf(`<div style="font-family:Arial,sans-serif;max-width:520px">
 <p style="margin:0 0 4px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#8a6100;font-weight:bold">Seat open</p>
 <h1 style="margin:0 0 8px;font-size:28px;color:#0a0a0a">%s &middot; %s</h1>
-<p style="margin:0 0 16px;color:#3f3f46">%s<br><strong>%s</strong> available right now.</p>
+<p style="margin:0 0 16px;color:#3f3f46">%s<br><strong>%s</strong> open when we checked SOAR at <strong>%s</strong>.</p>
 <p style="margin:0 0 24px"><a href="%s" style="background:#ffc72c;color:#0a0a0a;padding:12px 20px;border-radius:4px;font-weight:bold;text-decoration:none;display:inline-block">Register in SOAR</a>
 &nbsp; <a href="%s" style="color:#0a0a0a">See all %s sections</a></p>
-<p style="margin:0;font-size:13px;color:#5b5b66">Seats go fast during registration. This watch is now off; turn it back on from <a href="%s/watches" style="color:#0a0a0a">your nest</a> if you miss it.</p>
-</div>`, e(course), e(section), e(descr), e(seats), e(soarURL), e(searchLink), e(course), e(s.FrontendURL))
+<p style="margin:0;font-size:13px;color:#5b5b66">Seats go fast during registration, and another student may take this one first. This watch is now off; turn it back on from <a href="%s/watches" style="color:#0a0a0a">your nest</a> if you miss it.</p>
+</div>`, e(course), e(section), e(descr), e(seats), e(seen), e(soarURL), e(searchLink), e(course), e(s.FrontendURL))
 
 	return s.send(resendEmail{
 		From:    s.AlertsFrom,
