@@ -50,6 +50,8 @@ type resendEmail struct {
 	HTML    string   `json:"html"`
 	Text    string   `json:"text"`
 	Tags    []tag    `json:"tags,omitempty"`
+	// Headers such as List-Unsubscribe, for mail people signed up to get daily.
+	Headers map[string]string `json:"headers,omitempty"`
 }
 
 type tag struct {

@@ -270,3 +270,150 @@ LIMIT 100;
 -- name: PruneStatus :exec
 WITH c AS (DELETE FROM status_checks WHERE checked_at < now() - interval '7 days')
 DELETE FROM status_daily WHERE day < (now() AT TIME ZONE 'America/Chicago')::date - 400;
+
+-- ---------- campus hours ----------
+
+-- name: ListPlaces :many
+SELECT * FROM places ORDER BY sort, name;
+
+-- name: GetPlace :one
+SELECT * FROM places WHERE id = $1;
+
+-- name: CreatePlace :one
+INSERT INTO places (slug, name, category, location, source_url, sort, active)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING *;
+
+-- name: UpdatePlace :execrows
+UPDATE places SET slug = $2, name = $3, category = $4, location = $5, source_url = $6, sort = $7, active = $8
+WHERE id = $1;
+
+-- name: DeletePlace :execrows
+DELETE FROM places WHERE id = $1;
+
+-- name: ListSchedulesBetween :many
+SELECT * FROM place_schedules
+WHERE ends_on >= sqlc.arg(from_day) AND starts_on <= sqlc.arg(to_day)
+ORDER BY place_id, starts_on;
+
+-- name: ListAllSchedules :many
+SELECT * FROM place_schedules ORDER BY place_id, starts_on DESC;
+
+-- name: ListScheduleHours :many
+SELECT * FROM place_schedule_hours
+WHERE schedule_id = ANY(sqlc.arg(schedule_ids)::int[])
+ORDER BY schedule_id, weekday, opens_at;
+
+-- name: CreateSchedule :one
+INSERT INTO place_schedules (place_id, label, starts_on, ends_on)
+VALUES ($1, $2, $3, $4)
+RETURNING *;
+
+-- name: UpdateSchedule :execrows
+UPDATE place_schedules SET label = $2, starts_on = $3, ends_on = $4 WHERE id = $1;
+
+-- name: DeleteSchedule :execrows
+DELETE FROM place_schedules WHERE id = $1;
+
+-- name: DeleteScheduleHours :exec
+DELETE FROM place_schedule_hours WHERE schedule_id = $1;
+
+-- name: InsertScheduleHour :exec
+INSERT INTO place_schedule_hours (schedule_id, weekday, opens_at, closes_at)
+VALUES ($1, $2, $3, $4);
+
+-- name: ListExceptionsBetween :many
+SELECT * FROM place_exceptions
+WHERE ends_on >= sqlc.arg(from_day) AND starts_on <= sqlc.arg(to_day)
+ORDER BY place_id, starts_on;
+
+-- name: ListAllExceptions :many
+SELECT * FROM place_exceptions ORDER BY starts_on DESC, id DESC;
+
+-- name: CreateException :one
+INSERT INTO place_exceptions (place_id, starts_on, ends_on, closed, opens_at, closes_at, note)
+VALUES ($1, $2, $3, $4, $5, $6, $7)
+RETURNING *;
+
+-- name: DeleteException :execrows
+DELETE FROM place_exceptions WHERE id = $1;
+
+-- name: GetHoursSubscription :one
+SELECT * FROM hours_subscriptions WHERE user_id = $1;
+
+-- name: UpsertHoursSubscription :one
+INSERT INTO hours_subscriptions (user_id, place_ids, send_at, mode, by_email, by_push, active, unsubscribe_token)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (user_id) DO UPDATE
+SET place_ids = EXCLUDED.place_ids, send_at = EXCLUDED.send_at, mode = EXCLUDED.mode,
+    by_email = EXCLUDED.by_email, by_push = EXCLUDED.by_push,
+    active = EXCLUDED.active, updated_at = now()
+RETURNING *;
+
+-- name: DeleteHoursSubscription :exec
+DELETE FROM hours_subscriptions WHERE user_id = $1;
+
+-- name: UnsubscribeHoursByToken :execrows
+UPDATE hours_subscriptions SET active = false, updated_at = now()
+WHERE unsubscribe_token = $1;
+
+-- Claims the morning emails that are due: rows whose send time has passed
+-- today (within the catch-up window) and that haven't been handled today.
+-- Marking them first means a crash or a second worker never double-sends.
+-- name: ClaimDueHoursSubscriptions :many
+UPDATE hours_subscriptions s
+SET last_run_on = sqlc.arg(today)
+FROM users u
+WHERE u.id = s.user_id
+  AND u.verified
+  AND s.active
+  AND cardinality(s.place_ids) > 0
+  AND s.send_at <= sqlc.arg(now_clock)
+  AND s.send_at >= sqlc.arg(earliest_clock)
+  AND (s.last_run_on IS NULL OR s.last_run_on < sqlc.arg(today))
+RETURNING s.user_id, u.email, s.place_ids, s.mode, s.by_email, s.by_push, s.unsubscribe_token;
+
+-- name: MarkHoursEmailSent :exec
+UPDATE hours_subscriptions SET last_sent_at = now() WHERE user_id = $1;
+
+-- name: HoursSubscriptionTotals :one
+SELECT count(*) FILTER (WHERE active)::int AS active,
+       count(*) FILTER (WHERE active AND mode = 'daily')::int AS daily,
+       count(*) FILTER (WHERE active AND mode = 'changes')::int AS changes,
+       count(*) FILTER (WHERE last_sent_at >= now() - interval '1 day')::int AS sent_today
+FROM hours_subscriptions;
+
+-- name: ListHoursSources :many
+SELECT * FROM hours_sources ORDER BY label;
+
+-- name: RecordHoursSourceCheck :exec
+UPDATE hours_sources
+SET checked_at = now(),
+    error = sqlc.arg(error),
+    changed_at = CASE WHEN sqlc.arg(hash)::text <> '' AND hash <> '' AND hash <> sqlc.arg(hash)::text THEN now() ELSE changed_at END,
+    hash = CASE WHEN sqlc.arg(hash)::text <> '' THEN sqlc.arg(hash)::text ELSE hash END
+WHERE url = sqlc.arg(url);
+
+-- name: MarkHoursSourceReviewed :execrows
+UPDATE hours_sources SET reviewed_at = now() WHERE url = $1;
+
+-- name: UpsertPushSubscription :exec
+INSERT INTO push_subscriptions (user_id, endpoint, p256dh, auth, user_agent)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (endpoint) DO UPDATE
+SET user_id = EXCLUDED.user_id, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, user_agent = EXCLUDED.user_agent;
+
+-- name: DeletePushSubscription :execrows
+DELETE FROM push_subscriptions WHERE user_id = $1 AND endpoint = $2;
+
+-- name: DeletePushSubscriptionByEndpoint :exec
+DELETE FROM push_subscriptions WHERE endpoint = $1;
+
+-- name: ListPushSubscriptions :many
+SELECT * FROM push_subscriptions WHERE user_id = $1 ORDER BY created_at;
+
+-- name: TouchPushSubscription :exec
+UPDATE push_subscriptions SET last_used_at = now() WHERE id = $1;
+
+-- name: PushSubscriptionTotals :one
+SELECT count(*)::int AS devices, count(DISTINCT user_id)::int AS users FROM push_subscriptions;

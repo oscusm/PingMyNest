@@ -3,6 +3,7 @@ package main
 import (
 	"log"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/joho/godotenv"
@@ -27,6 +28,15 @@ type config struct {
 	// ProbeUSM: check SOAR for the status page. Off in development, where the
 	// poller talks to the replica instead of USM.
 	ProbeUSM bool
+	// Push notifications (same VAPID keys as the API); off when unset.
+	VAPIDPublic  string
+	VAPIDPrivate string
+	VAPIDSubject string
+	// AdminEmails get told when an official hours page changes.
+	AdminEmails []string
+	// WatchHoursPages re-reads Campus Rec's hours pages for changes. Off in
+	// development so local runs don't touch usm.edu.
+	WatchHoursPages bool
 }
 
 func loadConfig() config {
@@ -47,7 +57,23 @@ func loadConfig() config {
 		RequestGap:   durationEnv("USM_REQUEST_GAP", 5*time.Second),
 		StatusAPIURL: getEnvOrDefault("STATUS_API_URL", "http://localhost:8080/health"),
 		ProbeUSM:     boolEnv("STATUS_PROBE_USM", os.Getenv("DEVELOPMENT") != "true"),
+
+		VAPIDPublic:     os.Getenv("VAPID_PUBLIC_KEY"),
+		VAPIDPrivate:    os.Getenv("VAPID_PRIVATE_KEY"),
+		VAPIDSubject:    os.Getenv("VAPID_SUBJECT"),
+		AdminEmails:     splitList(os.Getenv("ADMIN_EMAILS")),
+		WatchHoursPages: boolEnv("WATCH_HOURS_PAGES", os.Getenv("DEVELOPMENT") != "true"),
 	}
+}
+
+func splitList(s string) []string {
+	var out []string
+	for _, v := range strings.Split(s, ",") {
+		if v = strings.TrimSpace(v); v != "" {
+			out = append(out, v)
+		}
+	}
+	return out
 }
 
 func durationEnv(key string, fallback time.Duration) time.Duration {

@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"flag"
+	"fmt"
 	"log"
 	"net/http"
 	"os"
@@ -18,6 +20,17 @@ import (
 )
 
 func main() {
+	genVAPID := flag.Bool("gen-vapid", false, "print a new VAPID key pair for push notifications and exit")
+	flag.Parse()
+	if *genVAPID {
+		private, public, err := notify.GenerateVAPIDKeys()
+		if err != nil {
+			log.Fatal(err)
+		}
+		fmt.Printf("VAPID_PUBLIC_KEY=%s\nVAPID_PRIVATE_KEY=%s\n", public, private)
+		return
+	}
+
 	if err := godotenv.Load(); err != nil {
 		log.Println("no .env file found, relying on real environment variables")
 	}
@@ -44,6 +57,10 @@ func main() {
 		frontendURL = productionFrontendURL()
 	}
 	sender := notify.NewEmailSender(resendKey, os.Getenv("NOTIFY_FROM_EMAIL"), os.Getenv("ALERTS_FROM_EMAIL"), frontendURL)
+	push := notify.NewPushSender(os.Getenv("VAPID_PUBLIC_KEY"), os.Getenv("VAPID_PRIVATE_KEY"), getEnvOrDefault("VAPID_SUBJECT", frontendURL))
+	if !push.Enabled() {
+		log.Println("VAPID keys not set: push notifications are off (go run ./cmd/api -gen-vapid)")
+	}
 	sessions := sessionConfig{
 		secret: mustGetEnv("JWT_SECRET"),
 		secure: os.Getenv("DEVELOPMENT") != "true",
@@ -82,6 +99,10 @@ func main() {
 	registerAdminRoutes(mux, func(h http.HandlerFunc) http.HandlerFunc {
 		return adminMiddleware(sessions, queries, admins, h)
 	}, queries, courses, pcfg, sender)
+	registerHoursRoutes(mux,
+		func(h http.HandlerFunc) http.HandlerFunc { return authMiddleware(sessions, queries, h) },
+		func(h http.HandlerFunc) http.HandlerFunc { return adminMiddleware(sessions, queries, admins, h) },
+		pool, queries, sender, push)
 
 	handler := throttleMiddleware(50, rateLimitMiddleware(limiterStore, csrfMiddleware(mux)))
 

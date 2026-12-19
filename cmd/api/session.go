@@ -231,8 +231,11 @@ func authMiddleware(cfg sessionConfig, queries *db.Queries, next http.HandlerFun
 // session cookies.
 func csrfMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		switch r.Method {
-		case http.MethodGet, http.MethodHead, http.MethodOptions:
+		switch {
+		case r.Method == http.MethodGet, r.Method == http.MethodHead, r.Method == http.MethodOptions:
+		// mail apps' one-click unsubscribe (RFC 8058) can't add headers; it
+		// carries its own token and uses no cookies
+		case r.Method == http.MethodPost && r.URL.Path == "/hours/unsubscribe":
 		default:
 			if r.Header.Get("X-Requested-With") != "PingMyNest" {
 				writeError(w, http.StatusForbidden, "missing X-Requested-With header")

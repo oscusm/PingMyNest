@@ -48,7 +48,20 @@ func main() {
 		log.Printf("polling real USM: term %s, every %s, at most one request per %s", cfg.Term, cfg.PollInterval, cfg.RequestGap)
 	}
 
+	subject := cfg.VAPIDSubject
+	if subject == "" {
+		subject = cfg.FrontendURL
+	}
+	pushSender = notify.NewPushSender(cfg.VAPIDPublic, cfg.VAPIDPrivate, subject)
+	if !pushSender.Enabled() {
+		log.Println("VAPID keys not set: alerts go by email only")
+	}
+
 	go pruneActivity(ctx, queries)
+	go runHoursDigests(ctx, queries, sender, pushSender)
+	if cfg.WatchHoursPages {
+		go watchHoursSources(ctx, queries, sender, cfg.AdminEmails, "PingMyNest-hours/1.0 (+"+cfg.FrontendURL+"/open)")
+	}
 	touchProgress()
 	startStatusProbes(ctx, cfg, queries, client)
 
