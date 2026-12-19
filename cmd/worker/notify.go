@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -13,7 +14,7 @@ import (
 
 // notifyWatchers emails everyone watching the section and returns how many
 // were watching and how many emails went out.
-func notifyWatchers(ctx context.Context, queries *db.Queries, sender *notify.EmailSender, classNbr int32, subject, catalogNbr, section, descr string, avail int) (watching, notified int) {
+func notifyWatchers(ctx context.Context, queries *db.Queries, sender *notify.EmailSender, classNbr int32, subject, catalogNbr, section, descr string, avail int, detectedAt time.Time) (watching, notified int) {
 	watchers, err := queries.GetActiveWatchersForSection(
 		ctx,
 		pgtype.Int4{Int32: classNbr, Valid: true},
@@ -24,12 +25,12 @@ func notifyWatchers(ctx context.Context, queries *db.Queries, sender *notify.Ema
 	}
 
 	for _, watcher := range watchers {
-		emailErr := sender.SendSeatOpenedEmail(watcher.Email, subject, catalogNbr, section, descr, avail)
+		emailErr := sender.SendSeatOpenedEmail(watcher.Email, subject, catalogNbr, section, descr, avail, detectedAt)
 		if emailErr != nil {
 			log.Printf("error sending email to user %d: %v\n", watcher.ID, emailErr)
 		}
 		// also ping any device the student turned notifications on for
-		pushed, err := pushSender.SendToUser(ctx, queries, watcher.ID, seatPush(subject, catalogNbr, section, avail))
+		pushed, err := pushSender.SendToUser(ctx, queries, watcher.ID, seatPush(subject, catalogNbr, section, avail, detectedAt))
 		if err != nil {
 			log.Printf("error pushing to user %d: %v\n", watcher.ID, err)
 		}
@@ -60,7 +61,9 @@ func notifyWatchers(ctx context.Context, queries *db.Queries, sender *notify.Ema
 // VAPID keys.
 var pushSender *notify.PushSender
 
-func seatPush(subject, catalogNbr, section string, avail int) notify.PushMessage {
+// seatPush is the phone version of the seat-open email, with the same
+// "when we checked" time so a stale count doesn't read as live.
+func seatPush(subject, catalogNbr, section string, avail int, detectedAt time.Time) notify.PushMessage {
 	seats := fmt.Sprintf("%d seat", avail)
 	if avail != 1 {
 		seats += "s"
@@ -68,7 +71,7 @@ func seatPush(subject, catalogNbr, section string, avail int) notify.PushMessage
 	course := subject + " " + catalogNbr
 	return notify.PushMessage{
 		Title: fmt.Sprintf("Seat open: %s §%s", course, section),
-		Body:  seats + " available right now. Register in SOAR before it fills again.",
+		Body:  seats + " open when we checked SOAR at " + notify.FormatDetectedAt(detectedAt) + ". Register before it fills again.",
 		URL:   "/go/soar",
 		Tag:   "seat-" + subject + catalogNbr + section,
 	}

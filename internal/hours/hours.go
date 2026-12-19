@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"slices"
 	"time"
+	_ "time/tzdata" // Zone must load even where the OS has no zoneinfo
 )
 
 // Zone is USM's time zone; every date and clock time here is in it.
