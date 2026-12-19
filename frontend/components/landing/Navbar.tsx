@@ -15,11 +15,12 @@ const sectionLinks = [
   { href: "/#features", label: "Features" },
   { href: "/#faq", label: "FAQ" },
   { href: "/schedule", label: "Schedule builder" },
-  { href: "/prereqs", label: "Prereq map" },
+  { href: "/open", label: "What's open" },
 ];
 
 const appLinks = [
   { href: "/search", label: "Search" },
+  { href: "/open", label: "What's open" },
   { href: "/schedule", label: "Schedule" },
   { href: "/prereqs", label: "Prereq map" },
   { href: "/watches", label: "My watches" },

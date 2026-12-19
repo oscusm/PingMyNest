@@ -4,11 +4,12 @@ import Link from "next/link";
 import { Suspense, useEffect } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { motion } from "framer-motion";
-import { Activity, Bell, Gauge, ShieldAlert, Sparkles, Users, Wrench } from "lucide-react";
+import { Activity, Bell, Clock, Gauge, ShieldAlert, Sparkles, Users, Wrench } from "lucide-react";
 import { Navbar } from "@/components/landing/Navbar";
 import { usePingApi } from "@/hooks/usePingApi";
 import { cn } from "@/lib/cn";
 import { CyclesTab, EventsTab, OverviewTab, ToolsTab, UsersTab, WatchesTab } from "@/components/admin/tabs";
+import { HoursTab } from "@/components/admin/HoursTab";
 
 const tabs = [
   { id: "overview", label: "Overview", icon: Gauge },
@@ -16,6 +17,7 @@ const tabs = [
   { id: "watches", label: "Watches", icon: Bell },
   { id: "events", label: "Seat openings", icon: Sparkles },
   { id: "cycles", label: "Worker cycles", icon: Activity },
+  { id: "hours", label: "Campus hours", icon: Clock },
   { id: "tools", label: "Tools", icon: Wrench },
 ] as const;
 
@@ -114,6 +116,7 @@ function AdminInner() {
         {tab === "watches" && <WatchesTab />}
         {tab === "events" && <EventsTab />}
         {tab === "cycles" && <CyclesTab />}
+        {tab === "hours" && <HoursTab />}
         {tab === "tools" && <ToolsTab email={user.email} />}
       </motion.div>
     </div>

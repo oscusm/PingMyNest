@@ -6,6 +6,7 @@ const columns = [
     title: "Product",
     links: [
       { href: "/search", label: "Search classes" },
+      { href: "/open", label: "What's open on campus" },
       { href: "/schedule", label: "Schedule builder" },
       { href: "/courses", label: "All USM courses" },
       { href: "/notify-when-class-opens", label: "Get notified when a class opens" },
