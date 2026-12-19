@@ -141,12 +141,17 @@ type Day struct {
 // Closed reports a known day with no opening.
 func (d Day) Closed() bool { return d.Known && len(d.Windows) == 0 }
 
-// Note is the exception's note, if one applied.
+// Note says why the day is different: the exception's note, or on an
+// unusual day under an interim schedule, that schedule's label ("Holiday
+// Break"). Empty on ordinary days.
 func (d Day) Note() string {
-	if d.Exception == nil {
-		return ""
+	if d.Exception != nil && d.Exception.Note != "" {
+		return d.Exception.Note
 	}
-	return d.Exception.Note
+	if d.Unusual() {
+		return d.Label
+	}
+	return ""
 }
 
 // Unusual reports a day worth telling people about: hours differ from the

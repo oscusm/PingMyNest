@@ -87,6 +87,12 @@ func TestResolve(t *testing.T) {
 		if d.UsualSummary() != "6 AM – 10:30 PM" {
 			t.Errorf("usual %q", d.UsualSummary())
 		}
+		if d.Note() != "Winter interim" {
+			t.Errorf("an interim day should explain itself, got note %q", d.Note())
+		}
+		if n := Resolve(1, date("2026-11-02"), scheds, excs).Note(); n != "" {
+			t.Errorf("an ordinary day has no note, got %q", n)
+		}
 	})
 
 	t.Run("interim weekend closed", func(t *testing.T) {
