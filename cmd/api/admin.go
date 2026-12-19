@@ -381,7 +381,7 @@ func adminCyclesHandler(queries *db.Queries) http.HandlerFunc {
 func adminTestAlertHandler(sender *notify.EmailSender) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		to := emailFromContext(r)
-		if err := sender.SendSeatOpenedEmail(to, "CSC", "101", "001", "Computer Science I (test alert)", 2); err != nil {
+		if err := sender.SendSeatOpenedEmail(to, "CSC", "101", "001", "Computer Science I (test alert)", 2, time.Now()); err != nil {
 			log.Println("admin test alert:", err)
 			writeError(w, http.StatusBadGateway, "email failed: "+err.Error())
 			return
