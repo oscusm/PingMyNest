@@ -7,6 +7,7 @@ import { FAQ } from "@/components/landing/FAQ";
 import { FinalCTA } from "@/components/landing/FinalCTA";
 import { Footer } from "@/components/landing/Footer";
 import { faqs } from "@/components/landing/faqs";
+import { getPopularCourses } from "@/lib/api/server";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_TITLE, jsonLd, pageMeta } from "@/lib/site";
 
 export const metadata = pageMeta({
@@ -26,13 +27,18 @@ const faqJsonLd = {
   })),
 };
 
-export default function Home() {
+// ISR: the page is static, and Next re-renders it in the background at
+// most once an hour so the Popular chips follow what students watch.
+export const revalidate = 3600;
+
+export default async function Home() {
+  const popular = await getPopularCourses();
   return (
     <>
       <Navbar />
       <main>
         <script type="application/ld+json" dangerouslySetInnerHTML={jsonLd(faqJsonLd)} />
-        <Hero />
+        <Hero popular={popular} />
         <HowItWorks />
         <BehindTheScenes />
         <Features />

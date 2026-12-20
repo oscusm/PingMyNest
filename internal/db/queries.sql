@@ -153,6 +153,18 @@ ORDER BY watchers DESC, s.subject, s.catalog_nbr
 LIMIT $1;
 
 
+-- name: PopularCourses :many
+-- Courses students have watched in the last 90 days, active or already
+-- alerted. A course needs at least 3 different watchers to show, so the
+-- list never points at one student's watch.
+SELECT s.subject, s.catalog_nbr, count(DISTINCT w.user_id)::int AS watchers
+FROM watches w JOIN sections s ON s.class_nbr = w.class_nbr
+WHERE w.created_at >= now() - interval '90 days'
+GROUP BY s.subject, s.catalog_nbr
+HAVING count(DISTINCT w.user_id) >= 3
+ORDER BY watchers DESC, s.subject, s.catalog_nbr
+LIMIT $1;
+
 -- name: UserTotals :one
 SELECT count(*)::int AS total,
        count(*) FILTER (WHERE verified)::int AS verified,

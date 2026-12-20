@@ -10,9 +10,13 @@ import { HeroPreview } from "./HeroPreview";
 import { CourseCombobox } from "@/components/search/CourseCombobox";
 import { usePingApi } from "@/hooks/usePingApi";
 
-const chips = ["MAT 101", "CSC 101", "ENG 101", "BSC 110", "PSY 110"] as const;
+// Shown until enough students watch courses for a real Popular list
+const starters = ["MAT 101", "CSC 101", "ENG 101", "BSC 110", "PSY 110"];
 
-export function Hero() {
+/** `popular`: most-watched course codes, fetched on the server (ISR). */
+export function Hero({ popular = [] }: { popular?: string[] }) {
+  const real = popular.length >= 3;
+  const chips = real ? popular : starters;
   const router = useRouter();
   const { user } = usePingApi();
   const [query, setQuery] = useState("");
@@ -83,7 +87,7 @@ export function Hero() {
               </form>
 
               <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-sm font-semibold text-ink/75">Popular:</span>
+                <span className="mr-1 text-sm font-semibold text-ink/75">{real ? "Popular:" : "Try:"}</span>
                 {chips.map((chip) => (
                   <button key={chip} type="button" onClick={() => goSearch(chip)} className="chip border-ink/20 bg-white/70 text-ink hover:bg-white">
                     {chip}

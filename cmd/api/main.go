@@ -94,6 +94,7 @@ func main() {
 	mux.HandleFunc("/watch/delete", authMiddleware(sessions, queries, deleteWatchHandler(queries)))
 	mux.HandleFunc("/me", authMiddleware(sessions, queries, meHandler(queries, admins)))
 	mux.HandleFunc("/pulse", pulseHandler(queries, courses, pcfg))
+	mux.HandleFunc("/popular", popularHandler(queries))
 	mux.HandleFunc("/status", statusHandler(queries))
 	mux.HandleFunc("/logout", logoutHandler(queries, sessions))
 	registerAdminRoutes(mux, func(h http.HandlerFunc) http.HandlerFunc {
