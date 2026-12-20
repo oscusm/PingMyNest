@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { ChevronDown, Dumbbell, ExternalLink, Utensils } from "lucide-react";
+import { ChevronDown, ExternalLink } from "lucide-react";
 import type { BoardPlace } from "@/lib/api";
 import { cn } from "@/lib/cn";
 import { dateRange, formatSpan, minutesUntil, shortDate, weekRuns, type Run } from "@/lib/hours";
@@ -124,16 +124,11 @@ export function PlaceRow({
         onClick={() => setOpen((v) => !v)}
       >
         <div className="flex items-start justify-between gap-3">
-          <div className="flex min-w-0 gap-3">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-subtle text-ink-2" aria-hidden>
-              {p.category === "rec" ? <Dumbbell className="h-[18px] w-[18px]" strokeWidth={1.75} /> : <Utensils className="h-[18px] w-[18px]" strokeWidth={1.75} />}
-            </span>
-            <div className="min-w-0">
-              <p className="truncate text-[17px] font-semibold leading-9 text-ink">{p.name}</p>
-              {p.category === "dining" ? <p className="-mt-1.5 truncate text-[13px] text-muted">{p.location}</p> : null}
-            </div>
+          <div className="min-w-0">
+            <p className="truncate text-[17px] font-semibold text-ink">{p.name}</p>
+            {p.category === "dining" ? <p className="truncate text-[13px] text-muted">{p.location}</p> : null}
           </div>
-          <ChevronDown className={cn("mt-2.5 h-4 w-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden />
+          <ChevronDown className={cn("mt-1 h-4 w-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden />
         </div>
 
         <div className={cn("mt-1", combined && "mt-2 space-y-2.5")}>

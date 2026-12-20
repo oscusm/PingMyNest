@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Dumbbell, RefreshCw, Utensils } from "lucide-react";
 import { Navbar } from "@/components/landing/Navbar";
 import { Footer } from "@/components/landing/Footer";
 import { HoursAlerts } from "@/components/hours/HoursAlerts";
@@ -14,9 +14,9 @@ import { centralMinutes, centralNowLabel } from "@/lib/hours";
 
 const REFRESH_MS = 60_000;
 
-const groups: { category: PlaceCategory; title: string }[] = [
-  { category: "rec", title: "Campus Rec" },
-  { category: "dining", title: "Dining" },
+const groups: { category: PlaceCategory; title: string; Icon: typeof Dumbbell }[] = [
+  { category: "rec", title: "Campus Rec", Icon: Dumbbell },
+  { category: "dining", title: "Dining", Icon: Utensils },
 ];
 
 /** /hours, refetched every minute while the tab is visible. */
@@ -115,7 +115,7 @@ export default function OpenPage() {
                 </p>
               )}
 
-              {groups.map(({ category, title }) => {
+              {groups.map(({ category, title, Icon }) => {
                 const places = listed.filter((p) => p.category === category);
                 if (places.length === 0) return null;
                 // a place located in another listed place (the Climbing Wall
@@ -127,8 +127,9 @@ export default function OpenPage() {
                   <section key={category} className="mt-8" aria-labelledby={`group-${category}`}>
                     <h2
                       id={`group-${category}`}
-                      className="flex items-center gap-2 font-sans text-xs font-semibold text-muted"
+                      className="flex items-center gap-2 text-base font-semibold text-ink"
                     >
+                      <Icon className="h-[18px] w-[18px] text-ink-2" strokeWidth={1.75} aria-hidden />
                       {title}
                     </h2>
                     <ul className="mt-3 space-y-3">
