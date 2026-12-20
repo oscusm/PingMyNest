@@ -33,11 +33,65 @@ function headline(p: BoardPlace, now: number): { tone: Tone; title: string; deta
   return { tone: "closed", title: p.today.closed ? "Closed today" : "Closed", detail: status.label === "Closed" ? "" : lower };
 }
 
-export function PlaceRow({ place: p, now, nowMin }: { place: BoardPlace; now: number; nowMin: number }) {
+/** Bar colors: the place itself, then each place inside it. */
+const TRACK_COLORS = ["bg-open", "bg-accent", "bg-low"];
+
+/** Short name for a bar or week column: "Climbing Wall" in "Payne Center" stays as is, the building is "Building". */
+function shortName(p: BoardPlace, isParent: boolean): string {
+  return isParent ? "Building" : p.name;
+}
+
+function StatusLine({ p, now, className }: { p: BoardPlace; now: number; className?: string }) {
+  const h = headline(p, now);
+  return (
+    <p className={cn("text-sm font-semibold", toneStyle[h.tone].text, className)}>
+      {h.title}
+      {h.detail ? <span className="font-normal text-ink-2"> · {h.detail}</span> : null}
+    </p>
+  );
+}
+
+function UnusualNote({ p }: { p: BoardPlace }) {
+  if (!p.today.unusual) return null;
+  return (
+    <p className="mt-0.5 text-[13px] text-low">
+      <span className="font-semibold">{p.today.note || "Unusual hours"}</span>
+      {p.today.usual_summary !== "No hours posted" ? ` · usually ${p.today.usual_summary}` : ""}
+    </p>
+  );
+}
+
+function dayName(i: number, weekday: string) {
+  return i === 0 ? "Today" : i === 1 ? "Tomorrow" : weekday.slice(0, 3);
+}
+
+/**
+ * One card per place. Places inside it (`inside`, e.g. the Climbing Wall in
+ * the Payne Center) share the card: each gets its own status line, its own
+ * colored bar on the day timeline, and its own column in the week.
+ */
+export function PlaceRow({
+  place: p,
+  inside = [],
+  now,
+  nowMin,
+}: {
+  place: BoardPlace;
+  inside?: BoardPlace[];
+  now: number;
+  nowMin: number;
+}) {
   const [open, setOpen] = useState(false);
   const weekId = useId();
-  const h = headline(p, now);
-  const style = toneStyle[h.tone];
+  const all = [p, ...inside];
+  const combined = inside.length > 0;
+  const tracks = all.map((x, i) => ({
+    windows: x.today.windows,
+    known: x.today.known,
+    open: x.status.open,
+    color: TRACK_COLORS[i % TRACK_COLORS.length],
+    label: combined ? (i === 0 ? "Building" : x.name.replace(/^Climbing /, "")) : undefined,
+  }));
 
   return (
     <li className="card overflow-hidden">
@@ -51,47 +105,85 @@ export function PlaceRow({ place: p, now, nowMin }: { place: BoardPlace; now: nu
         <div className="flex items-start justify-between gap-3">
           <div className="min-w-0">
             <p className="truncate text-[17px] font-semibold text-ink">{p.name}</p>
-            <p className={cn("mt-0.5 flex items-center gap-1.5 text-sm font-semibold", style.text)}>
-              {h.title}
-              {h.detail ? <span className="font-normal text-ink-2">· {h.detail}</span> : null}
-            </p>
+            {p.category === "dining" ? <p className="truncate text-[13px] text-muted">{p.location}</p> : null}
           </div>
-          <div className="shrink-0 text-right">
-            <p className={cn("text-sm font-semibold tabular-nums", p.today.closed ? "text-full" : "text-ink")}>{p.today.summary}</p>
-            <ChevronDown className={cn("ml-auto mt-1 h-4 w-4 text-muted transition-transform", open && "rotate-180")} aria-hidden />
-          </div>
+          <ChevronDown className={cn("mt-1 h-4 w-4 shrink-0 text-muted transition-transform", open && "rotate-180")} aria-hidden />
         </div>
 
-        {p.today.unusual && (
-          <p className="mt-2 text-[13px] text-low">
-            <span className="font-semibold">{p.today.note || "Unusual hours"}</span>
-            {p.today.usual_summary !== "No hours posted" ? ` · usually ${p.today.usual_summary}` : ""}
-          </p>
-        )}
+        <div className={cn("mt-1", combined && "mt-2 space-y-2.5")}>
+          {all.map((x, i) => (
+            <div key={x.id} className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                {combined && (
+                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">{shortName(x, i === 0)}</p>
+                )}
+                <StatusLine p={x} now={now} />
+                <UnusualNote p={x} />
+              </div>
+              <p
+                className={cn(
+                  "shrink-0 text-right text-sm font-semibold tabular-nums",
+                  combined && "pt-[15px]",
+                  x.today.closed ? "text-full" : "text-ink",
+                )}
+              >
+                {x.today.summary}
+              </p>
+            </div>
+          ))}
+        </div>
 
         <div className="mt-3">
-          <DayTimeline windows={p.today.windows} known={p.today.known} nowMin={nowMin} open={p.status.open} />
+          <DayTimeline tracks={tracks} nowMin={nowMin} />
         </div>
       </button>
 
       {open && (
         <div id={weekId} className="border-t border-line bg-bg/60 px-4 py-3 sm:px-5">
-          <ol className="space-y-1.5 text-sm">
-            {p.week.map((d, i) => (
-              <li key={d.date} className={cn("flex items-baseline justify-between gap-3", i === 0 && "font-semibold")}>
-                <span className="text-ink-2">
-                  {i === 0 ? "Today" : i === 1 ? "Tomorrow" : d.weekday.slice(0, 3)}{" "}
-                  <span className="font-normal text-muted">{shortDate(d.date)}</span>
-                </span>
-                <span className={cn("text-right tabular-nums", d.closed ? "text-full" : d.known ? "text-ink" : "text-muted")}>
-                  {d.summary}
-                  {d.unusual && d.note ? <span className="block text-xs font-normal text-low">{d.note}</span> : null}
-                </span>
-              </li>
-            ))}
-          </ol>
+          <table className="w-full text-sm">
+            {combined && (
+              <thead>
+                <tr className="text-left text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
+                  <th className="pb-1.5 font-bold" scope="col">
+                    <span className="sr-only">Day</span>
+                  </th>
+                  {all.map((x, i) => (
+                    <th key={x.id} scope="col" className="pb-1.5 text-right font-bold">
+                      {shortName(x, i === 0)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+            )}
+            <tbody>
+              {p.week.map((d, di) => (
+                <tr key={d.date} className={cn("align-baseline", di === 0 && "font-semibold")}>
+                  <th scope="row" className="whitespace-nowrap py-0.5 pr-2 text-left font-[inherit] text-ink-2">
+                    {dayName(di, d.weekday)}
+                    {combined ? null : <span className="font-normal text-muted"> {shortDate(d.date)}</span>}
+                  </th>
+                  {all.map((x) => {
+                    const xd = x.week[di];
+                    if (!xd) return <td key={x.id} />;
+                    return (
+                      <td
+                        key={x.id}
+                        className={cn(
+                          "py-0.5 pl-2 text-right tabular-nums",
+                          xd.closed ? "text-full" : xd.known ? "text-ink" : "text-muted",
+                        )}
+                      >
+                        <span className="whitespace-nowrap">{xd.summary}</span>
+                        {xd.unusual && xd.note ? <span className="block text-xs font-normal text-low">{xd.note}</span> : null}
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-            <span>{p.location}</span>
+            <span>{combined ? p.name : p.location}</span>
             {p.source_url ? (
               <a href={p.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 hover:text-ink">
                 Official hours <ExternalLink className="h-3 w-3" aria-hidden />

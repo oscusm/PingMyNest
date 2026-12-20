@@ -7,7 +7,7 @@ import { Footer } from "@/components/landing/Footer";
 import { HoursAlerts } from "@/components/hours/HoursAlerts";
 import { PlaceRow } from "@/components/hours/PlaceRow";
 import { StickyAlertsCta } from "@/components/hours/StickyAlertsCta";
-import { api, type HoursBoard, type PlaceCategory } from "@/lib/api";
+import { api, type BoardPlace, type HoursBoard, type PlaceCategory } from "@/lib/api";
 import { useNow } from "@/hooks/usePulse";
 import { timeAgo } from "@/lib/format";
 import { centralMinutes, centralNowLabel } from "@/lib/hours";
@@ -67,6 +67,8 @@ export default function OpenPage() {
   const now = useNow(15_000);
   const nowMin = centralMinutes(now);
   const openCount = data?.places.filter((p) => p.status.open).length ?? 0;
+  // only places with hours posted count toward "N of M open"
+  const listedCount = data?.places.filter((p) => p.week.some((d) => d.known)).length ?? 0;
   const anyHours = data?.places.some((p) => p.week.some((d) => d.known)) ?? false;
 
   return (
@@ -93,7 +95,7 @@ export default function OpenPage() {
             <>
               <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
                 <p className="font-semibold text-ink" aria-live="polite">
-                  {openCount} of {data.places.length} open now
+                  {openCount} of {listedCount} open now
                 </p>
                 <p className="flex items-center gap-1.5 text-muted">
                   <RefreshCw className="h-3.5 w-3.5" aria-hidden />
@@ -110,6 +112,16 @@ export default function OpenPage() {
               {groups.map(({ category, title, Icon }) => {
                 const places = data.places.filter((p) => p.category === category);
                 if (places.length === 0) return null;
+                // a place located in another listed place (the Climbing Wall
+                // in the Payne Center) is shown inside that place's card
+                const names = new Set(places.map((p) => p.name));
+                const nested = places.filter((p) => !names.has(p.location) || p.location === p.name);
+                // places with nothing posted this week go in one short list
+                // instead of a card each
+                const hasHours = (p: BoardPlace) => p.week.some((d) => d.known);
+                const top = nested.filter(hasHours);
+                const pending = nested.filter((p) => !hasHours(p));
+                const inside = (parent: string) => places.filter((p) => p.location === parent && p.name !== parent);
                 return (
                   <section key={category} className="mt-8" aria-labelledby={`group-${category}`}>
                     <h2
@@ -120,11 +132,27 @@ export default function OpenPage() {
                       <Icon className="h-4 w-4" aria-hidden />
                       {title}
                     </h2>
-                    <ul className="mt-3 space-y-3">
-                      {places.map((p) => (
-                        <PlaceRow key={p.id} place={p} now={now} nowMin={nowMin} />
+                    <ul className={top.length ? "mt-3 space-y-3" : "hidden"}>
+                      {top.map((p) => (
+                        <PlaceRow key={p.id} place={p} inside={inside(p.name)} now={now} nowMin={nowMin} />
                       ))}
                     </ul>
+                    {pending.length > 0 && (
+                      <div className="card mt-3 px-4 py-3 sm:px-5">
+                        <p className="text-sm font-semibold text-ink">Hours not posted yet</p>
+                        <p className="mt-1 text-sm leading-relaxed text-muted">
+                          {pending.map((p, i) => (
+                            <span key={p.id}>
+                              {i > 0 ? " · " : ""}
+                              <span className="whitespace-nowrap">
+                                {p.name}
+                                {pending.some((q) => q.id !== p.id && q.name === p.name) ? ` (${p.location})` : ""}
+                              </span>
+                            </span>
+                          ))}
+                        </p>
+                      </div>
+                    )}
                   </section>
                 );
               })}
