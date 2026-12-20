@@ -2,75 +2,58 @@
 
 import { BellRing, Clock, Mail } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
-import { usePulse } from "@/hooks/usePulse";
-import { formatNumber } from "@/lib/format";
+import { useNow, usePulse } from "@/hooks/usePulse";
+import { formatNumber, timeAgo } from "@/lib/format";
 import { CAMPUS_ZONE } from "@/lib/hours";
-import type { PulseOpening } from "@/lib/api";
 
-/** Lock-screen details for one seat opening, in campus (Central) time. */
+/** The seat in the notifications: a real opening, or an example. */
 type Shown = {
   real: boolean;
-  /** "Thursday, December 18" */
-  day: string;
-  /** "5:17" */
-  clock: string;
-  /** "5:17 PM" */
-  time: string;
+  /** when the seat was seen; for the example, right now */
+  at: number;
   course: string;
   section: string;
   seats: number;
-  /** caption under the phone */
-  caption: string;
+  notified: boolean;
 };
 
-function fromOpening(o: PulseOpening): Shown {
-  const at = new Date(o.at);
-  const zone = { timeZone: CAMPUS_ZONE };
-  const time = at.toLocaleTimeString("en-US", { ...zone, hour: "numeric", minute: "2-digit" });
-  const short = at.toLocaleDateString("en-US", { ...zone, month: "short", day: "numeric" });
-  return {
-    real: true,
-    day: at.toLocaleDateString("en-US", { ...zone, weekday: "long", month: "long", day: "numeric" }),
-    clock: time.replace(/\s?[AP]M$/, ""),
-    time,
-    course: `${o.subject} ${o.catalog_nbr}`,
-    section: o.class_section,
-    seats: o.seats,
-    caption:
-      o.notified > 0
-        ? `A real alert we sent on ${short} at ${time}`
-        : `A real seat opening on ${short} at ${time}`,
-  };
-}
-
-function example(course: string): Shown {
-  return {
-    real: false,
-    day: "Monday, January 12",
-    clock: "2:14",
-    time: "2:14 PM",
-    course,
-    section: "H001",
-    seats: 1,
-    caption: "Example alert",
-  };
-}
+const zone = { timeZone: CAMPUS_ZONE } as const;
+const clockTime = (ms: number) => new Date(ms).toLocaleTimeString("en-US", { ...zone, hour: "numeric", minute: "2-digit" });
 
 /**
  * What a student actually gets when a seat opens: the push and the email,
- * worded like the real ones. The lock screen shows the latest real opening
- * the worker caught (one that sent alerts first), or an example until there
- * is one. Next to it, live numbers from the worker.
+ * worded like the real ones. The lock screen clock is the real time on
+ * campus; the notifications are the latest real opening the worker caught
+ * (one that sent alerts first), or an example until there is one. Next to
+ * it, live numbers from the worker.
  */
 export function AlertPreview({ course = "CSC 101" }: { course?: string }) {
   const { pulse } = usePulse(true, 60_000);
   const every = pulse ? checkEvery(pulse.worker.poll_interval_s) : "every minute";
   const watching = pulse?.watching.sections ?? 0;
   const alerts = pulse?.all_time.alerts ?? 0;
+  const now = useNow(1000);
   const openings = pulse?.recent_openings ?? [];
   const pick = openings.find((o) => o.notified > 0) ?? openings[0];
-  const shown = pick ? fromOpening(pick) : example(course);
+  const shown: Shown = pick
+    ? {
+        real: true,
+        at: new Date(pick.at).getTime(),
+        course: `${pick.subject} ${pick.catalog_nbr}`,
+        section: pick.class_section,
+        seats: pick.seats,
+        notified: pick.notified > 0,
+      }
+    : { real: false, at: now, course, section: "H001", seats: 1, notified: false };
   const seats = `${shown.seats} seat${shown.seats === 1 ? "" : "s"}`;
+  const seen = clockTime(shown.at);
+  const ago = shown.real ? timeAgo(new Date(shown.at).toISOString(), now).replace("just now", "now") : "now";
+  const seenDay = new Date(shown.at).toLocaleDateString("en-US", { ...zone, month: "short", day: "numeric" });
+  const caption = !shown.real
+    ? "Example alert"
+    : shown.notified
+      ? `A real alert we sent on ${seenDay} at ${seen}`
+      : `A real seat opening on ${seenDay} at ${seen}`;
 
   return (
     <div className="grid overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-float)] md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
@@ -81,10 +64,10 @@ export function AlertPreview({ course = "CSC 101" }: { course?: string }) {
           aria-label={shown.real ? "A real seat alert on a phone lock screen" : "An example seat alert on a phone lock screen"}
         >
           <p className="text-center text-[13px] font-medium text-white/60" suppressHydrationWarning>
-            {shown.day}
+            {new Date(now).toLocaleDateString("en-US", { ...zone, weekday: "long", month: "long", day: "numeric" })}
           </p>
           <p className="text-center text-6xl font-semibold tabular-nums tracking-tight text-white" suppressHydrationWarning>
-            {shown.clock}
+            {clockTime(now).replace(/\s?[AP]M$/, "")}
           </p>
 
           <div className="mt-8 space-y-2">
@@ -92,18 +75,20 @@ export function AlertPreview({ course = "CSC 101" }: { course?: string }) {
               from="Ping My Nest"
               icon={<BrandLogo className="h-5 w-5" title="" />}
               title={`Seat open: ${shown.course} §${shown.section}`}
-              body={`${seats} open when we checked SOAR at ${shown.time}. Register before it fills again.`}
+              when={ago}
+              body={`${seats} open when we checked SOAR at ${seen}. Register before it fills again.`}
             />
             <Notification
               from="Mail"
               icon={<Mail className="h-3.5 w-3.5 text-white/80" aria-hidden />}
               title={`Seat open: ${shown.course} §${shown.section} (${seats})`}
-              body={`A seat just opened. Register in SOAR`}
+              when={ago}
+              body="A seat just opened. Register in SOAR"
               dim
             />
           </div>
           <p className="mt-6 text-center text-xs text-white/45" suppressHydrationWarning>
-            {shown.caption}
+            {caption}
           </p>
         </div>
       </div>
@@ -153,9 +138,11 @@ function Notification({
   icon,
   title,
   body,
+  when,
   dim,
 }: {
   from: string;
+  when: string;
   icon: React.ReactNode;
   title: string;
   body: string;
@@ -166,7 +153,7 @@ function Notification({
       <div className="flex items-center gap-2 text-[11px] text-white/60">
         <span className="flex h-5 w-5 items-center justify-center overflow-hidden rounded-md bg-white/15">{icon}</span>
         <span className="font-medium text-white/80">{from}</span>
-        <span className="ml-auto">now</span>
+        <span className="ml-auto" suppressHydrationWarning>{when}</span>
       </div>
       <p className="mt-1.5 text-[13px] font-semibold leading-snug text-white">{title}</p>
       <p className="mt-0.5 text-[13px] leading-snug text-white/75">{body}</p>
