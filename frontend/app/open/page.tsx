@@ -9,7 +9,6 @@ import { PlaceRow } from "@/components/hours/PlaceRow";
 import { StickyAlertsCta } from "@/components/hours/StickyAlertsCta";
 import { api, type HoursBoard, type PlaceCategory } from "@/lib/api";
 import { useNow } from "@/hooks/usePulse";
-import { cn } from "@/lib/cn";
 import { timeAgo } from "@/lib/format";
 import { centralMinutes, centralNowLabel } from "@/lib/hours";
 
@@ -94,7 +93,6 @@ export default function OpenPage() {
             <>
               <div className="mt-6 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-sm">
                 <p className="font-semibold text-ink" aria-live="polite">
-                  <span className={cn("mr-2 inline-block h-2 w-2 rounded-full", openCount ? "bg-open" : "bg-full")} aria-hidden />
                   {openCount} of {data.places.length} open now
                 </p>
                 <p className="flex items-center gap-1.5 text-muted">

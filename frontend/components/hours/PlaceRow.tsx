@@ -9,11 +9,11 @@ import { DayTimeline } from "./DayTimeline";
 
 type Tone = "open" | "soon" | "closed" | "unknown";
 
-const toneStyle: Record<Tone, { text: string; dot: string }> = {
-  open: { text: "text-open", dot: "bg-open" },
-  soon: { text: "text-low", dot: "bg-low" },
-  closed: { text: "text-full", dot: "bg-full" },
-  unknown: { text: "text-muted", dot: "bg-muted" },
+const toneStyle: Record<Tone, { text: string }> = {
+  open: { text: "text-open" },
+  soon: { text: "text-low" },
+  closed: { text: "text-full" },
+  unknown: { text: "text-muted" },
 };
 
 /** "Open now", "Closing in 25 min", "Closed", plus when that changes. */
@@ -40,7 +40,7 @@ export function PlaceRow({ place: p, now, nowMin }: { place: BoardPlace; now: nu
   const style = toneStyle[h.tone];
 
   return (
-    <li className={cn("card relative overflow-hidden", p.today.unusual && "before:absolute before:inset-y-0 before:left-0 before:w-1 before:bg-low")}>
+    <li className="card overflow-hidden">
       <button
         type="button"
         className="block w-full px-4 pb-3 pt-4 text-left sm:px-5"
@@ -52,7 +52,6 @@ export function PlaceRow({ place: p, now, nowMin }: { place: BoardPlace; now: nu
           <div className="min-w-0">
             <p className="truncate text-[17px] font-semibold text-ink">{p.name}</p>
             <p className={cn("mt-0.5 flex items-center gap-1.5 text-sm font-semibold", style.text)}>
-              <span className={cn("h-2 w-2 shrink-0 rounded-full", style.dot, h.tone === "open" && "live-dot")} aria-hidden />
               {h.title}
               {h.detail ? <span className="font-normal text-ink-2">· {h.detail}</span> : null}
             </p>
