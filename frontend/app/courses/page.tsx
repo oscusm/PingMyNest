@@ -20,7 +20,7 @@ export default function CoursesPage() {
       <main className="flex-1">
         <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16">
           <Breadcrumbs crumbs={[{ label: "Home", href: "/" }, { label: "Courses", href: "/courses" }]} />
-          <h1 className="mt-6 text-5xl font-bold text-ink sm:text-6xl">USM courses</h1>
+          <h1 className="mt-6 text-4xl font-semibold text-ink sm:text-5xl">USM courses</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
             {allCourses().length.toLocaleString()} Southern Miss courses across {list.length} subjects. Open one to see what
             it needs first, check open seats, or get an email when a full section opens.

@@ -14,7 +14,7 @@ export type Track = {
   windows: HoursWindow[];
   known: boolean;
   open: boolean;
-  /** fill color class for the open hours, e.g. "bg-open" */
+  /** fill color class for the open hours, e.g. "bg-ink/70" */
   color: string;
   /** short name shown before the bar when there are several tracks */
   label?: string;
@@ -46,7 +46,7 @@ export function DayTimeline({ tracks, nowMin }: { tracks: Track[]; nowMin: numbe
               {segments(t.windows, START, END).map((s, j) => (
                 <span
                   key={j}
-                  className={cn("absolute inset-y-0 rounded-full", t.color, !t.open && "opacity-45")}
+                  className={cn("absolute inset-y-0 rounded-full", t.color)}
                   style={{ left: `${s.left * 100}%`, width: `${s.width * 100}%` }}
                 />
               ))}
@@ -54,7 +54,7 @@ export function DayTimeline({ tracks, nowMin }: { tracks: Track[]; nowMin: numbe
             </div>
           ))}
           {now !== null && (
-            <span className="absolute -bottom-1 -top-1 w-0.5 -translate-x-1/2 rounded-full bg-ink" style={{ left: `${now * 100}%` }} />
+            <span className="absolute -bottom-1 -top-1 w-0.5 -translate-x-1/2 rounded-full bg-ink ring-2 ring-surface" style={{ left: `${now * 100}%` }} />
           )}
         </div>
         <div className="relative mt-1.5 h-4 text-[11px] font-medium text-muted">

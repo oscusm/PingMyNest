@@ -13,9 +13,9 @@ export function FAQ() {
           <p className="eyebrow">FAQ</p>
           <h2
             id="faq-heading"
-            className="mt-4 text-5xl font-bold text-ink sm:text-6xl"
+            className="mt-4 text-4xl font-semibold text-ink sm:text-5xl"
           >
-            Questions, answered.
+            Common questions
           </h2>
           <p className="mt-4 max-w-sm text-lg leading-relaxed text-muted">
             Anything else? Open an issue on{" "}

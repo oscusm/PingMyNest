@@ -93,7 +93,7 @@ export default async function CoursePage({ params }: Props) {
           <p className="eyebrow mt-6">
             {code} · {subject}
           </p>
-          <h1 className="mt-3 text-5xl font-bold text-ink sm:text-6xl">
+          <h1 className="mt-3 text-4xl font-semibold text-ink sm:text-5xl">
             {code}: {c.title}
           </h1>
           <p className="mt-5 text-lg leading-relaxed text-ink-2">
@@ -110,7 +110,7 @@ export default async function CoursePage({ params }: Props) {
           </div>
 
           <section className="mt-14" aria-labelledby="before">
-            <h2 id="before" className="text-2xl font-bold text-ink">
+            <h2 id="before" className="text-2xl font-semibold text-ink">
               Before you take {code}
             </h2>
             {c.prereqs?.length ? (
@@ -150,7 +150,7 @@ export default async function CoursePage({ params }: Props) {
 
           {leadsTo.length ? (
             <section className="mt-12" aria-labelledby="unlocks">
-              <h2 id="unlocks" className="text-2xl font-bold text-ink">
+              <h2 id="unlocks" className="text-2xl font-semibold text-ink">
                 {code} leads to
               </h2>
               <ul className="mt-4 flex flex-wrap gap-2">
@@ -170,7 +170,7 @@ export default async function CoursePage({ params }: Props) {
           ) : null}
 
           <section className="mt-12" aria-labelledby="alerts">
-            <h2 id="alerts" className="text-2xl font-bold text-ink">
+            <h2 id="alerts" className="text-2xl font-semibold text-ink">
               Get notified when {code} opens
             </h2>
             <ol className="mt-4 list-decimal space-y-2 pl-5 text-ink-2">
@@ -194,7 +194,7 @@ export default async function CoursePage({ params }: Props) {
 
           {more.length ? (
             <section className="mt-12" aria-labelledby="more">
-              <h2 id="more" className="text-2xl font-bold text-ink">
+              <h2 id="more" className="text-2xl font-semibold text-ink">
                 More {subject} courses
               </h2>
               <ul className="mt-4 divide-y divide-line border-y border-line">

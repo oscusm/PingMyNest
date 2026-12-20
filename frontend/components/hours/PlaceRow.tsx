@@ -11,8 +11,8 @@ type Tone = "open" | "soon" | "closed" | "unknown";
 
 const toneStyle: Record<Tone, { text: string }> = {
   open: { text: "text-open" },
-  soon: { text: "text-low" },
-  closed: { text: "text-full" },
+  soon: { text: "text-ink" },
+  closed: { text: "text-ink" },
   unknown: { text: "text-muted" },
 };
 
@@ -34,7 +34,8 @@ function headline(p: BoardPlace, now: number): { tone: Tone; title: string; deta
 }
 
 /** Bar colors: the place itself, then each place inside it. */
-const TRACK_COLORS = ["bg-open", "bg-accent", "bg-low"];
+// neutral steps: the bars tell places apart, not states
+const TRACK_COLORS = ["bg-ink/70", "bg-ink/25", "bg-ink/45"];
 
 /** Short name for a bar or week column: "Climbing Wall" in "Payne Center" stays as is, the building is "Building". */
 function shortName(p: BoardPlace, isParent: boolean): string {
@@ -54,8 +55,8 @@ function StatusLine({ p, now, className }: { p: BoardPlace; now: number; classNa
 function UnusualNote({ p }: { p: BoardPlace }) {
   if (!p.today.unusual) return null;
   return (
-    <p className="mt-0.5 text-[13px] text-low">
-      <span className="font-semibold">{p.today.note || "Unusual hours"}</span>
+    <p className="mt-0.5 text-[13px] text-muted">
+      <span className="font-medium text-ink-2">{p.today.note || "Unusual hours"}</span>
       {p.today.usual_summary !== "No hours posted" ? ` · usually ${p.today.usual_summary}` : ""}
     </p>
   );
@@ -135,7 +136,7 @@ export function PlaceRow({
             <div key={x.id} className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 {combined && (
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">{shortName(x, i === 0)}</p>
+                  <p className="text-[11px] font-semibold text-muted">{shortName(x, i === 0)}</p>
                 )}
                 <StatusLine p={x} now={now} />
                 <UnusualNote p={x} />
@@ -143,8 +144,8 @@ export function PlaceRow({
               <p
                 className={cn(
                   "shrink-0 text-right text-sm font-semibold tabular-nums",
-                  combined && "pt-[15px]",
-                  x.today.closed ? "text-full" : "text-ink",
+                  combined && "pt-4",
+                  "text-ink",
                 )}
               >
                 {x.today.summary}
@@ -163,12 +164,12 @@ export function PlaceRow({
           <table className="w-full text-sm">
             {combined && (
               <thead>
-                <tr className="text-left text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
-                  <th className="pb-1.5 font-bold" scope="col">
+                <tr className="text-left text-[11px] font-semibold text-muted">
+                  <th className="pb-1.5 font-semibold" scope="col">
                     <span className="sr-only">Day</span>
                   </th>
                   {all.map((x, i) => (
-                    <th key={x.id} scope="col" className="pb-1.5 text-right font-bold">
+                    <th key={x.id} scope="col" className="pb-1.5 text-right font-semibold">
                       {shortName(x, i === 0)}
                     </th>
                   ))}
@@ -192,11 +193,11 @@ export function PlaceRow({
                         key={x.id}
                         className={cn(
                           "py-0.5 pl-2 text-right tabular-nums",
-                          xd.closed ? "text-full" : xd.known ? "text-ink" : "text-muted",
+                          xd.known ? "text-ink" : "text-muted",
                         )}
                       >
                         <span className="whitespace-nowrap">{xd.summary}</span>
-                        {note ? <span className="block text-xs font-normal text-low">{note}</span> : null}
+                        {note ? <span className="block text-xs font-normal text-muted">{note}</span> : null}
                       </td>
                     );
                   })}

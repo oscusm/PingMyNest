@@ -18,7 +18,7 @@ export function CourseCombobox(props: Passthrough<Suggestion>) {
       itemKey={(s) => s.query}
       renderItem={(s) => (
         <>
-          <span className="w-20 shrink-0 font-display text-lg font-extrabold uppercase leading-none">
+          <span className="w-20 shrink-0 font-display text-lg font-semibold leading-none">
             {s.query}
           </span>
           <span className="min-w-0 truncate text-sm text-ink-2">

@@ -35,7 +35,7 @@ function UnsubscribeInner() {
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-md bg-open-soft text-open">
             <Check className="h-5 w-5" aria-hidden />
           </span>
-          <h1 className="mt-6 text-4xl font-bold">You&apos;re unsubscribed</h1>
+          <h1 className="mt-6 text-4xl font-semibold">You&apos;re unsubscribed</h1>
           <p className="mt-3 text-muted">No more morning hours emails. Seat alerts for classes you watch aren&apos;t affected.</p>
           <Link href="/open" className="btn btn-primary mt-8">
             See what&apos;s open now
@@ -46,7 +46,7 @@ function UnsubscribeInner() {
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-md bg-full-soft text-full">
             <TriangleAlert className="h-5 w-5" aria-hidden />
           </span>
-          <h1 className="mt-6 text-4xl font-bold">That didn&apos;t work</h1>
+          <h1 className="mt-6 text-4xl font-semibold">That didn&apos;t work</h1>
           <p className="mt-3 text-muted">{message}</p>
           <p className="mt-3 text-muted">You can also turn alerts off from the What&apos;s open page after signing in.</p>
           <Link href="/open#alerts" className="btn btn-primary mt-8">
@@ -55,7 +55,7 @@ function UnsubscribeInner() {
         </>
       ) : (
         <>
-          <h1 className="text-4xl font-bold">Stop the morning hours email?</h1>
+          <h1 className="text-4xl font-semibold">Stop the morning hours email?</h1>
           <p className="mt-3 text-muted">You can turn it back on any time from the What&apos;s open page.</p>
           <button type="button" className="btn btn-accent mt-8" disabled={state === "busy"} onClick={() => void go()}>
             {state === "busy" ? "Unsubscribing…" : "Unsubscribe"}

@@ -1,20 +1,21 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { Search } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FadeIn } from "./FadeIn";
-import { HeroPreview } from "./HeroPreview";
+import { AlertPreview } from "./AlertPreview";
 import { CourseCombobox } from "@/components/search/CourseCombobox";
-import { usePingApi } from "@/hooks/usePingApi";
 
-const chips = ["MAT 101", "CSC 101", "ENG 101", "BSC 110", "PSY 110"] as const;
+// Shown until enough students watch courses for a real Popular list
+const starters = ["MAT 101", "CSC 101", "ENG 101", "BSC 110", "PSY 110"];
 
-export function Hero() {
+/** `popular`: most-watched course codes, fetched on the server (ISR). */
+export function Hero({ popular = [] }: { popular?: string[] }) {
+  const real = popular.length >= 3;
+  const chips = real ? popular : starters;
   const router = useRouter();
-  const { user } = usePingApi();
   const [query, setQuery] = useState("");
 
   const goSearch = (raw: string) => {
@@ -30,89 +31,74 @@ export function Hero() {
 
   return (
     <section className="text-ink">
-      <div className="relative overflow-hidden bg-accent">
-        {/* Same photo twice: its empty sky sits behind the text, then fades into the gate below */}
-        <div className="absolute -left-8 -top-8 bottom-0 w-[max(200%,130rem)] [mask-image:linear-gradient(#000_60%,transparent)]">
+      {/* Sky hero: the real sky over the front gate, text set in the sky */}
+      <div className="relative isolate overflow-hidden bg-ink">
+        {/* the photo is square with a deep lawn: anchor it to the top so the
+            sky sits behind the text and the gate lands near the bottom */}
+        <div className="absolute inset-x-0 top-0 -z-10 h-[150%] sm:h-full">
           <Image
             src="/images/usm-campus.jpg"
-            alt=""
+            alt="The University of Southern Mississippi front gate at dusk, with the dome behind it"
             fill
-            sizes="max(200vw, 130rem)"
-            className="object-cover object-top opacity-60 mix-blend-multiply blur-md grayscale"
-          />
-        </div>
-
-        <div className="relative mx-auto max-w-6xl px-4 pt-12 sm:px-6 sm:pt-16">
-          <Link
-            href={user ? "/search" : "/signup"}
-            className="inline-flex items-center gap-2 text-[13px] font-semibold text-ink/80 transition-colors hover:text-ink"
-          >
-            <span className="font-bold uppercase tracking-wider text-ink">Free</span>
-            <span aria-hidden className="text-ink/40">/</span>
-            Built by USM students, for Golden Eagles
-          </Link>
-
-          <h1 className="mt-6 text-[clamp(3.25rem,7.2vw,6.6rem)] font-extrabold leading-[0.96]">
-            Class full? We&apos;ll ping you
-            <br className="hidden sm:block" /> the second a seat opens.
-          </h1>
-
-          <div className="mt-10 grid items-start gap-8 pb-14 lg:grid-cols-2 lg:gap-16 lg:pb-16">
-            <div>
-              <form
-                onSubmit={submitSearch}
-                className="flex items-center gap-2 rounded-md border border-ink/15 bg-surface p-1.5 shadow-[var(--shadow-float)] ring-ink focus-within:ring-2"
-                role="search"
-              >
-                <Search className="ml-2.5 h-5 w-5 shrink-0 text-muted" aria-hidden />
-                <label htmlFor="hero-search" className="sr-only">
-                  Search classes
-                </label>
-                <CourseCombobox
-                  id="hero-search"
-                  value={query}
-                  onChange={setQuery}
-                  onPick={(s) => goSearch(s.query)}
-                  placeholder="Calculus I, calc, or MAT 101"
-                  className="min-w-0 flex-1"
-                  inputClassName="h-11 w-full bg-transparent px-1 text-base text-ink outline-none placeholder:text-[#8b8b95]"
-                />
-                <button type="submit" className="btn btn-primary">
-                  Find seats
-                </button>
-              </form>
-
-              <div className="mt-4 flex flex-wrap items-center gap-2">
-                <span className="mr-1 text-sm font-semibold text-ink/75">Popular:</span>
-                {chips.map((chip) => (
-                  <button key={chip} type="button" onClick={() => goSearch(chip)} className="chip border-ink/20 bg-white/70 text-ink hover:bg-white">
-                    {chip}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <p className="max-w-xl text-lg font-medium leading-relaxed text-ink/80 lg:text-xl">
-              Get reminded the exact second someone drops a class, so you can grab the
-              seat first.
-            </p>
-          </div>
-        </div>
-
-        <div className="relative h-64 sm:h-96 lg:h-[34rem]">
-          <Image
-            src="/images/usm-campus.jpg"
-            alt="The University of Southern Mississippi front gate with the dome behind it"
-            fill
+            priority
             sizes="100vw"
-            className="object-cover object-[center_52%] mix-blend-multiply grayscale [mask-image:linear-gradient(transparent,#000_45%)]"
+            className="object-cover object-top"
           />
+        </div>
+        {/* keeps white text readable on the bright part of the sky */}
+        <div aria-hidden className="absolute inset-0 -z-10 bg-[linear-gradient(rgb(10_10_10/0.62),rgb(10_10_10/0.38)_40%,rgb(10_10_10/0.05)_72%,transparent)]" />
+
+        <div className="mx-auto flex max-w-5xl flex-col items-center px-4 pb-72 pt-28 text-center text-white sm:px-6 sm:pb-[26rem] sm:pt-36 lg:pb-[30rem]">
+
+          <h1 className="text-[clamp(2.5rem,5.6vw,4.75rem)] font-semibold leading-[1.05] [text-shadow:0_1px_24px_rgb(10_10_10/0.3)]">
+            Class full? We&apos;ll ping you<br className="hidden sm:block" /> the second a seat opens
+          </h1>
+          <p className="mt-5 max-w-xl text-lg text-white/90 [text-shadow:0_1px_12px_rgb(10_10_10/0.4)] sm:text-xl">
+            Watch the full section you need and get an email the moment someone drops it.
+          </p>
+
+          <form
+            onSubmit={submitSearch}
+            className="mt-8 flex w-full max-w-xl items-center gap-2 rounded-xl bg-surface p-1.5 text-left text-ink shadow-[var(--shadow-float)] ring-accent focus-within:ring-2"
+            role="search"
+          >
+            <Search className="ml-2.5 h-5 w-5 shrink-0 text-muted" aria-hidden />
+            <label htmlFor="hero-search" className="sr-only">
+              Search classes
+            </label>
+            <CourseCombobox
+              id="hero-search"
+              value={query}
+              onChange={setQuery}
+              onPick={(s) => goSearch(s.query)}
+              placeholder="Calculus I, calc, or MAT 101"
+              className="min-w-0 flex-1"
+              inputClassName="h-11 w-full bg-transparent px-1 text-base text-ink outline-none placeholder:text-[#8b8b95]"
+            />
+            <button type="submit" className="btn btn-primary">
+              Find seats
+            </button>
+          </form>
+
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <span className="mr-1 text-sm font-medium text-white/90 [text-shadow:0_1px_8px_rgb(10_10_10/0.5)]">{real ? "Popular:" : "Try:"}</span>
+            {chips.map((chip) => (
+              <button
+                key={chip}
+                type="button"
+                onClick={() => goSearch(chip)}
+                className="chip border-white/30 bg-ink/35 text-white backdrop-blur-md hover:border-white/60 hover:bg-ink/50 hover:text-white"
+              >
+                {chip}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
-      <div className="relative mx-auto -mt-16 max-w-6xl px-4 pb-16 sm:-mt-24 sm:px-6 lg:pb-20">
+      <div className="relative mx-auto -mt-40 max-w-6xl px-4 pb-16 sm:-mt-56 sm:px-6 lg:-mt-64 lg:pb-20">
         <FadeIn className="mx-auto max-w-4xl">
-          <HeroPreview />
+          <AlertPreview course={real ? chips[0] : undefined} />
         </FadeIn>
       </div>
     </section>

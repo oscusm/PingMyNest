@@ -44,7 +44,7 @@ export default async function SubjectPage({ params }: Props) {
             ]}
           />
           <p className="eyebrow mt-6">{subject.subject}</p>
-          <h1 className="mt-3 text-5xl font-bold text-ink sm:text-6xl">{subject.name} courses at USM</h1>
+          <h1 className="mt-3 text-4xl font-semibold text-ink sm:text-5xl">{subject.name} courses at USM</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
             {courses.length} {subject.name} course{courses.length === 1 ? "" : "s"} at Southern Miss. When a section
             you need is full, Ping My Nest can email you the moment a seat opens.

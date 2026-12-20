@@ -83,11 +83,11 @@ export default function OpenPage() {
       <main className="flex-1 pb-24 md:pb-0">
         <div className="mx-auto max-w-3xl px-4 pb-14 pt-8 sm:px-6 sm:pt-14">
           <header>
-            <p className="eyebrow" suppressHydrationWarning>
+            <p className="text-sm font-medium text-muted" suppressHydrationWarning>
               {centralNowLabel(now)}
             </p>
-            <h1 className="mt-3 text-4xl font-bold text-ink sm:text-6xl">What&apos;s open</h1>
-            <p className="mt-2 text-muted sm:text-lg">Payne Center and campus dining, right now.</p>
+            <h1 className="mt-3 text-4xl font-semibold text-ink sm:text-5xl">What&apos;s open</h1>
+            <p className="mt-2 text-muted sm:text-lg">Payne Center and campus dining, right now</p>
           </header>
 
           {!data && !failed && <Skeleton />}
@@ -127,10 +127,9 @@ export default function OpenPage() {
                   <section key={category} className="mt-8" aria-labelledby={`group-${category}`}>
                     <h2
                       id={`group-${category}`}
-                      className="flex items-center gap-2 font-sans text-xs font-bold uppercase tracking-[0.14em] text-muted"
-                      style={{ fontStretch: "100%" }}
+                      className="flex items-center gap-2 text-base font-semibold text-ink"
                     >
-                      <Icon className="h-4 w-4" aria-hidden />
+                      <Icon className="h-[18px] w-[18px] text-ink-2" strokeWidth={1.75} aria-hidden />
                       {title}
                     </h2>
                     <ul className="mt-3 space-y-3">

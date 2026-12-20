@@ -48,7 +48,7 @@ function AdminInner() {
         <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-md bg-full-soft text-full">
           <ShieldAlert className="h-5 w-5" aria-hidden />
         </span>
-        <h1 className="mt-6 text-4xl font-bold">Admins only</h1>
+        <h1 className="mt-6 text-4xl font-semibold">Admins only</h1>
         <p className="mt-3 text-muted">This account doesn&apos;t have access to the admin panel.</p>
         <Link href="/watches" className="btn btn-primary mt-8">
           Back to your nest
@@ -64,7 +64,7 @@ function AdminInner() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <p className="eyebrow">Admin</p>
-          <h1 className="mt-3 text-5xl font-bold sm:text-6xl">Control room</h1>
+          <h1 className="mt-3 text-4xl font-semibold sm:text-5xl">Control room</h1>
         </div>
         <p className="inline-flex items-center gap-2 font-mono text-[13px] text-muted">
           <span className="live-dot" aria-hidden />

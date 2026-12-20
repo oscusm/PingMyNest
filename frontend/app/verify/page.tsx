@@ -104,7 +104,7 @@ function VerifyInner() {
             <Loader2 className="h-6 w-6 animate-spin" aria-hidden />
           )}
         </span>
-        <h1 className="mt-5 text-4xl font-bold text-ink">
+        <h1 className="mt-5 text-4xl font-semibold text-ink">
           {status === "ok"
             ? "You're verified"
             : status === "error"

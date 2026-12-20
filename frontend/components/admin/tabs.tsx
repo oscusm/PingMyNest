@@ -183,7 +183,7 @@ export function UsersTab({ selfId }: { selfId: number }) {
                       </button>
                       <div className="mt-0.5 flex gap-2">
                         {u.verified ? <StatusDot tone="good" label="verified" /> : <StatusDot tone="idle" label="unverified" />}
-                        {u.id === selfId ? <span className="text-xs font-bold uppercase tracking-wider text-accent-ink">you</span> : null}
+                        {u.id === selfId ? <span className="text-xs font-semibold text-accent-ink">you</span> : null}
                       </div>
                     </td>
                     <td className={cn(td, "text-muted")}>{formatDateTime(u.created_at)}</td>
@@ -270,7 +270,7 @@ function UserDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
         </div>
       </dl>
       <div>
-        <h3 className="mb-2 font-sans text-sm font-bold normal-case" style={{ fontStretch: "100%" }}>
+        <h3 className="mb-2 font-sans text-sm font-semibold">
           Watches ({data.watches.length})
         </h3>
         {data.watches.length ? (
@@ -284,7 +284,7 @@ function UserDetail({ id, onChanged }: { id: number; onChanged: () => void }) {
         )}
       </div>
       <div>
-        <h3 className="mb-2 font-sans text-sm font-bold normal-case" style={{ fontStretch: "100%" }}>
+        <h3 className="mb-2 font-sans text-sm font-semibold">
           Active sessions ({data.sessions.length})
         </h3>
         {data.sessions.length ? (

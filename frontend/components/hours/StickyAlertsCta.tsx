@@ -24,7 +24,7 @@ export function StickyAlertsCta() {
   return (
     <div
       className={cn(
-        "fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 transition-all duration-200 md:hidden",
+        "fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-6 transition-[opacity,transform] duration-200 md:hidden",
         "bg-gradient-to-t from-bg via-bg/90 to-transparent",
         hidden ? "pointer-events-none translate-y-full opacity-0" : "opacity-100",
       )}

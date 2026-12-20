@@ -1505,6 +1505,45 @@ func (q *Queries) PollCycleTotalsSince(ctx context.Context, startedAt pgtype.Tim
 	return i, err
 }
 
+const popularCourses = `-- name: PopularCourses :many
+SELECT s.subject, s.catalog_nbr, count(DISTINCT w.user_id)::int AS watchers
+FROM watches w JOIN sections s ON s.class_nbr = w.class_nbr
+WHERE w.created_at >= now() - interval '90 days'
+GROUP BY s.subject, s.catalog_nbr
+HAVING count(DISTINCT w.user_id) >= 3
+ORDER BY watchers DESC, s.subject, s.catalog_nbr
+LIMIT $1
+`
+
+type PopularCoursesRow struct {
+	Subject    string
+	CatalogNbr string
+	Watchers   int32
+}
+
+// Courses students have watched in the last 90 days, active or already
+// alerted. A course needs at least 3 different watchers to show, so the
+// list never points at one student's watch.
+func (q *Queries) PopularCourses(ctx context.Context, limit int32) ([]PopularCoursesRow, error) {
+	rows, err := q.db.Query(ctx, popularCourses, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []PopularCoursesRow
+	for rows.Next() {
+		var i PopularCoursesRow
+		if err := rows.Scan(&i.Subject, &i.CatalogNbr, &i.Watchers); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const pruneActivity = `-- name: PruneActivity :exec
 WITH c AS (DELETE FROM poll_cycles WHERE started_at < now() - interval '30 days')
 DELETE FROM usm_traffic WHERE hour < now() - interval '90 days'
