@@ -83,7 +83,7 @@ export default function OpenPage() {
       <main className="flex-1 pb-24 md:pb-0">
         <div className="mx-auto max-w-3xl px-4 pb-14 pt-8 sm:px-6 sm:pt-14">
           <header>
-            <p className="eyebrow" suppressHydrationWarning>
+            <p className="text-sm font-medium text-muted" suppressHydrationWarning>
               {centralNowLabel(now)}
             </p>
             <h1 className="mt-3 text-4xl font-semibold text-ink sm:text-5xl">What&apos;s open</h1>
