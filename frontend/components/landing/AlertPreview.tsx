@@ -4,42 +4,107 @@ import { BellRing, Clock, Mail } from "lucide-react";
 import { BrandLogo } from "./BrandLogo";
 import { usePulse } from "@/hooks/usePulse";
 import { formatNumber } from "@/lib/format";
+import { CAMPUS_ZONE } from "@/lib/hours";
+import type { PulseOpening } from "@/lib/api";
+
+/** Lock-screen details for one seat opening, in campus (Central) time. */
+type Shown = {
+  real: boolean;
+  /** "Thursday, December 18" */
+  day: string;
+  /** "5:17" */
+  clock: string;
+  /** "5:17 PM" */
+  time: string;
+  course: string;
+  section: string;
+  seats: number;
+  /** caption under the phone */
+  caption: string;
+};
+
+function fromOpening(o: PulseOpening): Shown {
+  const at = new Date(o.at);
+  const zone = { timeZone: CAMPUS_ZONE };
+  const time = at.toLocaleTimeString("en-US", { ...zone, hour: "numeric", minute: "2-digit" });
+  const short = at.toLocaleDateString("en-US", { ...zone, month: "short", day: "numeric" });
+  return {
+    real: true,
+    day: at.toLocaleDateString("en-US", { ...zone, weekday: "long", month: "long", day: "numeric" }),
+    clock: time.replace(/\s?[AP]M$/, ""),
+    time,
+    course: `${o.subject} ${o.catalog_nbr}`,
+    section: o.class_section,
+    seats: o.seats,
+    caption:
+      o.notified > 0
+        ? `A real alert we sent on ${short} at ${time}`
+        : `A real seat opening on ${short} at ${time}`,
+  };
+}
+
+function example(course: string): Shown {
+  return {
+    real: false,
+    day: "Monday, January 12",
+    clock: "2:14",
+    time: "2:14 PM",
+    course,
+    section: "H001",
+    seats: 1,
+    caption: "Example alert",
+  };
+}
 
 /**
  * What a student actually gets when a seat opens: the push and the email,
- * worded exactly like the real ones, next to live numbers from the worker.
- * `course` is the example (the top Popular course when there is one).
+ * worded like the real ones. The lock screen shows the latest real opening
+ * the worker caught (one that sent alerts first), or an example until there
+ * is one. Next to it, live numbers from the worker.
  */
 export function AlertPreview({ course = "CSC 101" }: { course?: string }) {
   const { pulse } = usePulse(true, 60_000);
   const every = pulse ? checkEvery(pulse.worker.poll_interval_s) : "every minute";
   const watching = pulse?.watching.sections ?? 0;
   const alerts = pulse?.all_time.alerts ?? 0;
+  const openings = pulse?.recent_openings ?? [];
+  const pick = openings.find((o) => o.notified > 0) ?? openings[0];
+  const shown = pick ? fromOpening(pick) : example(course);
+  const seats = `${shown.seats} seat${shown.seats === 1 ? "" : "s"}`;
 
   return (
     <div className="grid overflow-hidden rounded-2xl border border-line bg-surface shadow-[var(--shadow-float)] md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       {/* the phone: dark, quiet, two notifications */}
       <div className="flex items-center justify-center bg-ink px-6 py-10 sm:px-10">
-        <div className="w-full max-w-[19rem]" aria-label="Example alerts on a phone lock screen">
-          <p className="text-center text-[13px] font-medium text-white/60">Monday, January 12</p>
-          <p className="text-center text-6xl font-semibold tabular-nums tracking-tight text-white">2:14</p>
+        <div
+          className="w-full max-w-[19rem]"
+          aria-label={shown.real ? "A real seat alert on a phone lock screen" : "An example seat alert on a phone lock screen"}
+        >
+          <p className="text-center text-[13px] font-medium text-white/60" suppressHydrationWarning>
+            {shown.day}
+          </p>
+          <p className="text-center text-6xl font-semibold tabular-nums tracking-tight text-white" suppressHydrationWarning>
+            {shown.clock}
+          </p>
 
           <div className="mt-8 space-y-2">
             <Notification
               from="Ping My Nest"
               icon={<BrandLogo className="h-5 w-5" title="" />}
-              title={`Seat open: ${course} §H001`}
-              body="1 seat open when we checked SOAR at 2:14 PM. Register before it fills again."
+              title={`Seat open: ${shown.course} §${shown.section}`}
+              body={`${seats} open when we checked SOAR at ${shown.time}. Register before it fills again.`}
             />
             <Notification
               from="Mail"
               icon={<Mail className="h-3.5 w-3.5 text-white/80" aria-hidden />}
-              title={`Seat open: ${course} §H001 (1 seat)`}
-              body="A seat just opened. Register in SOAR"
+              title={`Seat open: ${shown.course} §${shown.section} (${seats})`}
+              body={`A seat just opened. Register in SOAR`}
               dim
             />
           </div>
-          <p className="mt-6 text-center text-xs text-white/45">Example of a real alert</p>
+          <p className="mt-6 text-center text-xs text-white/45" suppressHydrationWarning>
+            {shown.caption}
+          </p>
         </div>
       </div>
 
