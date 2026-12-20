@@ -81,7 +81,7 @@ export default function WatchesPage() {
         <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="text-5xl font-bold text-ink sm:text-6xl">
+              <h1 className="text-4xl font-semibold text-ink sm:text-5xl">
                 Your nest
               </h1>
               {user ? (
@@ -171,7 +171,7 @@ export default function WatchesPage() {
                         <span className="font-mono text-xs text-muted">§{w.class_section}</span>
                         <span
                           className={cn(
-                            "inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider",
+                            "inline-flex items-center gap-1.5 text-xs font-semibold  ",
                             chip.className,
                           )}
                         >

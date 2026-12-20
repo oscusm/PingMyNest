@@ -32,7 +32,7 @@ export function Wordmark({ className, inverted }: { className?: string; inverted
   return (
     <Link href="/" className={cn("flex items-center gap-2", className)}>
       <BrandLogo className="h-8 w-8" title="" priority />
-      <span className={cn("text-[15px] font-bold", inverted ? "text-white" : "text-ink")}>
+      <span className={cn("text-[15px] font-semibold", inverted ? "text-white" : "text-ink")}>
         Ping My Nest
       </span>
     </Link>

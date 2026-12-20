@@ -47,14 +47,14 @@ export function Hero() {
             href={user ? "/search" : "/signup"}
             className="inline-flex items-center gap-2 text-[13px] font-semibold text-ink/80 transition-colors hover:text-ink"
           >
-            <span className="font-bold uppercase tracking-wider text-ink">Free</span>
+            <span className="font-semibold text-ink">Free</span>
             <span aria-hidden className="text-ink/40">/</span>
             Built by USM students, for Golden Eagles
           </Link>
 
-          <h1 className="mt-6 text-[clamp(3.25rem,7.2vw,6.6rem)] font-extrabold leading-[0.96]">
+          <h1 className="mt-6 text-[clamp(3.25rem,7.2vw,6.6rem)] font-semibold leading-[1.05]">
             Class full? We&apos;ll ping you
-            <br className="hidden sm:block" /> the second a seat opens.
+            <br className="hidden sm:block" /> the second a seat opens
           </h1>
 
           <div className="mt-10 grid items-start gap-8 pb-14 lg:grid-cols-2 lg:gap-16 lg:pb-16">

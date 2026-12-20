@@ -154,16 +154,16 @@ export function HeroPreview() {
       <div className="overflow-hidden rounded-md border border-white/10 bg-[#141414]">
         <div className="flex items-center justify-between gap-4 border-b border-white/10 px-5 py-4">
           <div className="flex items-baseline gap-3">
-            <span className="font-display text-xl font-extrabold uppercase text-white">Live seats</span>
+            <span className="font-display text-xl font-semibold text-white">Live seats</span>
             <span className="hidden text-sm text-white/50 sm:inline">USM Class Search · popular courses</span>
           </div>
-          <span className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-white/60" aria-live="polite">
+          <span className="flex items-center gap-2 text-xs font-semibold text-white/60" aria-live="polite">
             <span className={cn("live-dot", failed && "bg-full")} />
             {failed && !loaded.length ? "Unavailable" : checkedAt ? `Checked ${timeAgo(checkedAt, now)}` : "Checking…"}
           </span>
         </div>
 
-        <div className="hidden grid-cols-[1.2fr_1fr_5rem] gap-6 border-b border-white/10 px-5 py-2.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white/40 sm:grid">
+        <div className="hidden grid-cols-[1.2fr_1fr_5rem] gap-6 border-b border-white/10 px-5 py-2.5 text-[11px] font-semibold text-white/40 sm:grid">
           <span>Section</span>
           <span>Seats open</span>
           <span className="text-right">Status</span>
@@ -213,9 +213,9 @@ export function HeroPreview() {
                     >
                       <div className="min-w-0">
                         <div className="flex items-baseline gap-2">
-                          <span className="font-display text-2xl font-extrabold uppercase leading-none text-white">{row.course}</span>
+                          <span className="font-display text-2xl font-semibold leading-none text-white">{row.course}</span>
                           <span className="font-mono text-xs text-white/40">§{sec.class_section}</span>
-                          {fresh ? <span className="text-[10px] font-bold uppercase tracking-wider text-accent">changed</span> : null}
+                          {fresh ? <span className="text-[10px] font-semibold text-accent">changed</span> : null}
                         </div>
                         <p className="mt-1.5 truncate text-sm text-white/60">
                           {sec.descr}
@@ -225,7 +225,7 @@ export function HeroPreview() {
 
                       <div className="hidden sm:block">
                         <div className="flex items-baseline gap-1.5">
-                          <span className={cn("font-display text-3xl font-extrabold leading-none tabular-nums", avail > 0 ? tone[s].text : "text-white")}>
+                          <span className={cn("font-display text-3xl font-semibold leading-none tabular-nums", avail > 0 ? tone[s].text : "text-white")}>
                             {avail}
                           </span>
                           <span className="text-sm text-white/40">/ {sec.class_capacity}</span>
@@ -235,7 +235,7 @@ export function HeroPreview() {
                         </div>
                       </div>
 
-                      <span className={cn("text-right text-xs font-bold uppercase tracking-wider", tone[s].text)}>{tone[s].label}</span>
+                      <span className={cn("text-right text-xs font-semibold ", tone[s].text)}>{tone[s].label}</span>
                     </button>
                   </motion.li>
                 );
@@ -252,7 +252,7 @@ export function HeroPreview() {
                 type="button"
                 onClick={() => setPage(i)}
                 aria-label={`Show courses ${i * PER_PAGE + 1} to ${Math.min(loaded.length, (i + 1) * PER_PAGE)}`}
-                className={cn("h-1.5 rounded-full transition-all duration-300", i === page % pages ? "w-6 bg-accent" : "w-1.5 bg-white/25 hover:bg-white/50")}
+                className={cn("h-1.5 rounded-full transition-colors", i === page % pages ? "w-6 bg-accent" : "w-1.5 bg-white/25 hover:bg-white/50")}
               />
             ))}
           </div>
@@ -274,7 +274,7 @@ export function HeroPreview() {
                 <Bell className="h-4 w-4" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-bold">
+                <p className="text-sm font-semibold">
                   {fullCount} of {loaded.length} popular courses have a full section
                 </p>
                 <p className="mt-0.5 text-sm leading-snug text-ink-2">

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Dumbbell, RefreshCw, Utensils } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { Navbar } from "@/components/landing/Navbar";
 import { Footer } from "@/components/landing/Footer";
 import { HoursAlerts } from "@/components/hours/HoursAlerts";
@@ -14,9 +14,9 @@ import { centralMinutes, centralNowLabel } from "@/lib/hours";
 
 const REFRESH_MS = 60_000;
 
-const groups: { category: PlaceCategory; title: string; Icon: typeof Dumbbell }[] = [
-  { category: "rec", title: "Campus Rec", Icon: Dumbbell },
-  { category: "dining", title: "Dining", Icon: Utensils },
+const groups: { category: PlaceCategory; title: string }[] = [
+  { category: "rec", title: "Campus Rec" },
+  { category: "dining", title: "Dining" },
 ];
 
 /** /hours, refetched every minute while the tab is visible. */
@@ -86,8 +86,8 @@ export default function OpenPage() {
             <p className="eyebrow" suppressHydrationWarning>
               {centralNowLabel(now)}
             </p>
-            <h1 className="mt-3 text-4xl font-bold text-ink sm:text-6xl">What&apos;s open</h1>
-            <p className="mt-2 text-muted sm:text-lg">Payne Center and campus dining, right now.</p>
+            <h1 className="mt-3 text-4xl font-semibold text-ink sm:text-5xl">What&apos;s open</h1>
+            <p className="mt-2 text-muted sm:text-lg">Payne Center and campus dining, right now</p>
           </header>
 
           {!data && !failed && <Skeleton />}
@@ -115,7 +115,7 @@ export default function OpenPage() {
                 </p>
               )}
 
-              {groups.map(({ category, title, Icon }) => {
+              {groups.map(({ category, title }) => {
                 const places = listed.filter((p) => p.category === category);
                 if (places.length === 0) return null;
                 // a place located in another listed place (the Climbing Wall
@@ -127,10 +127,8 @@ export default function OpenPage() {
                   <section key={category} className="mt-8" aria-labelledby={`group-${category}`}>
                     <h2
                       id={`group-${category}`}
-                      className="flex items-center gap-2 font-sans text-xs font-bold uppercase tracking-[0.14em] text-muted"
-                      style={{ fontStretch: "100%" }}
+                      className="flex items-center gap-2 font-sans text-xs font-semibold text-muted"
                     >
-                      <Icon className="h-4 w-4" aria-hidden />
                       {title}
                     </h2>
                     <ul className="mt-3 space-y-3">

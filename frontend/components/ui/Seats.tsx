@@ -23,7 +23,7 @@ export function SeatBadge({ status, className }: { status: SeatStatus; className
   return (
     <span
       className={cn(
-        "inline-flex shrink-0 items-center gap-1.5 text-xs font-bold uppercase tracking-wider",
+        "inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold  ",
         badgeStyles[status],
         className,
       )}

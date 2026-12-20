@@ -92,7 +92,7 @@ export default function SignupPage() {
           <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-md bg-open-soft text-open">
             <MailCheck className="h-6 w-6" aria-hidden />
           </span>
-          <h1 className="mt-5 text-4xl font-bold text-ink">Check your inbox</h1>
+          <h1 className="mt-5 text-4xl font-semibold text-ink">Check your inbox</h1>
           <p className="mt-2 text-sm leading-relaxed text-muted">
             We sent a sign-in link to <span className="font-medium text-ink">{email}</span>. Open
             it on this device to start watching classes.
@@ -144,7 +144,7 @@ export default function SignupPage() {
         </div>
       ) : (
         <>
-          <h1 className="text-4xl font-bold text-ink">Sign in</h1>
+          <h1 className="text-4xl font-semibold text-ink">Sign in</h1>
 
           <form className="mt-7 space-y-4" onSubmit={onSubmit}>
             <label className="block">

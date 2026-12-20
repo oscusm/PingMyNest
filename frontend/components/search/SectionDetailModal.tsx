@@ -52,7 +52,7 @@ export function SectionDetailModal({
                 <span className="font-mono text-xs text-muted">§{section.class_section}</span>
                 <SeatBadge status={status} />
               </div>
-              <Dialog.Title className="mt-2 text-2xl font-bold text-ink">
+              <Dialog.Title className="mt-2 text-2xl font-semibold text-ink">
                 {section.subject} {section.catalog_nbr}
               </Dialog.Title>
               <Dialog.Description className="mt-0.5 text-ink-2">{section.descr}</Dialog.Description>

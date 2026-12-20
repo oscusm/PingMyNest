@@ -373,7 +373,7 @@ export default function SearchPage() {
         </button>
         {START_TIMES.map((group) => (
           <div key={group.label} className="mt-3">
-            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+            <p className="mb-1.5 text-[11px] font-semibold text-muted">
               {group.label}
             </p>
             <div className="grid grid-cols-4 gap-1.5">
@@ -417,7 +417,7 @@ export default function SearchPage() {
       <main className="flex-1">
         <section className="border-b border-line bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
-            <h1 className="text-5xl font-bold text-ink sm:text-6xl">
+            <h1 className="text-4xl font-semibold text-ink sm:text-5xl">
               Find a class
             </h1>
             <p className="mt-2 text-muted">
@@ -487,7 +487,7 @@ export default function SearchPage() {
                 <SlidersHorizontal className="h-4 w-4 text-muted" aria-hidden />
                 <p className="font-semibold text-ink">Filters</p>
                 {activeFilters > 0 ? (
-                  <span className="text-xs font-bold text-accent-ink">
+                  <span className="text-xs font-semibold text-accent-ink">
                     {activeFilters}
                   </span>
                 ) : null}
@@ -498,7 +498,7 @@ export default function SearchPage() {
 
           <div className="min-w-0">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-2xl font-bold text-ink" aria-live="polite">
+              <h2 className="text-2xl font-semibold text-ink" aria-live="polite">
                 {phase === "ready"
                   ? `${classes.length} section${classes.length === 1 ? "" : "s"} for ${label}`
                   : phase === "loading"
@@ -529,7 +529,7 @@ export default function SearchPage() {
                   <SlidersHorizontal className="h-4 w-4" aria-hidden />
                   Filters
                   {activeFilters > 0 ? (
-                    <span className="text-xs font-bold text-accent-ink">
+                    <span className="text-xs font-semibold text-accent-ink">
                       {activeFilters}
                     </span>
                   ) : null}

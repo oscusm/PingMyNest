@@ -241,7 +241,7 @@ export default function SchedulePage() {
         <section className="border-b border-line bg-surface">
           <div className="mx-auto flex max-w-7xl flex-wrap items-end justify-between gap-6 px-4 py-10 sm:px-6">
             <div>
-              <h1 className="text-5xl font-bold text-ink sm:text-6xl">Schedule builder</h1>
+              <h1 className="text-4xl font-semibold text-ink sm:text-5xl">Schedule builder</h1>
               <p className="mt-2 max-w-xl text-muted">
                 Add your classes, block off the hours you work or practice, and flip through every week that
                 fits.
@@ -321,7 +321,7 @@ export default function SchedulePage() {
                 >
                   Prev
                 </button>
-                <h2 className="min-w-44 text-center text-2xl font-bold text-ink" aria-live="polite">
+                <h2 className="min-w-44 text-center text-2xl font-semibold text-ink" aria-live="polite">
                   {result.schedules.length
                     ? `Schedule ${index + 1} of ${result.truncated ? `${result.schedules.length}+` : result.schedules.length}`
                     : result.clashView
@@ -396,9 +396,9 @@ function CreditMeter({ credits, estimated, courses }: { credits: number; estimat
           : "Full-time load";
   return (
     <div className="rounded-lg border border-line bg-bg px-5 py-4">
-      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-muted">Total credits</p>
+      <p className="text-[11px] font-semibold text-muted">Total credits</p>
       <p className="mt-1 flex items-baseline gap-2">
-        <span className="font-display text-5xl font-extrabold leading-none text-ink">
+        <span className="font-display text-5xl font-semibold leading-none text-ink">
           {estimated ? "~" : ""}
           {credits}
         </span>
@@ -548,7 +548,7 @@ function CourseCard({
             <span className="text-xs text-muted">
               {credits ?? "?"} cr · {c.sections.length} §
             </span>
-            {c.locked ? <span className="text-[10px] font-bold uppercase tracking-wider text-ink">Locked</span> : null}
+            {c.locked ? <span className="text-[10px] font-semibold text-ink">Locked</span> : null}
             <span className="ml-auto shrink-0 text-xs font-semibold text-muted">{open ? "Hide" : "Sections"}</span>
           </span>
           <span className="mt-0.5 block truncate text-xs text-ink-2">{c.descr}</span>
@@ -570,7 +570,7 @@ function CourseCard({
           <button
             type="button"
             onClick={onCrossOut}
-            className="shrink-0 rounded border border-line-strong px-2 py-1 text-[11px] font-bold uppercase tracking-wider text-ink-2 hover:border-ink hover:text-ink"
+            className="shrink-0 rounded border border-line-strong px-2 py-1 text-[11px] font-semibold text-ink-2 hover:border-ink hover:text-ink"
           >
             Cross out
           </button>
@@ -623,9 +623,9 @@ function CourseCard({
                     <span className="font-semibold text-ink">§{s.class_section}</span>
                     <SeatBadge status={seatStatus(s)} className="text-[10px]" />
                     {isOnline(s) ? (
-                      <span className="rounded-sm bg-ink px-1 text-[10px] font-bold uppercase tracking-wider text-white">Online</span>
+                      <span className="rounded-sm bg-ink px-1 text-[10px] font-semibold text-white">Online</span>
                     ) : null}
-                    {inUse ? <span className="text-[10px] font-bold uppercase tracking-wider text-ink">In view</span> : null}
+                    {inUse ? <span className="text-[10px] font-semibold text-ink">In view</span> : null}
                   </p>
                   <p className="mt-0.5 truncate text-ink-2">
                     {formatDays(s.days) ?? (isOnline(s) ? "No set meeting time" : "Time TBA")}{" "}
@@ -695,7 +695,7 @@ function RowToggle({
       aria-pressed={on}
       title={title}
       className={cn(
-        "h-7 w-20 rounded text-center text-[11px] font-bold uppercase tracking-wider",
+        "h-7 w-20 rounded text-center text-[11px] font-semibold  ",
         on ? "bg-ink text-white" : "border border-line-strong text-ink-2 hover:border-ink",
       )}
     >
@@ -722,7 +722,7 @@ function PingButton({
     return (
       <span
         className={cn(
-          "inline-flex items-center justify-center font-bold uppercase tracking-wider text-open",
+          "inline-flex items-center justify-center font-semibold   text-open",
           compact ? "h-7 w-20 text-[11px]" : "h-9 w-28 text-xs",
         )}
         title="You're watching this section"
@@ -740,7 +740,7 @@ function PingButton({
       aria-label={`Ping me for ${section.subject} ${section.catalog_nbr} section ${section.class_section}`}
       className={cn(
         compact
-          ? "h-7 w-20 rounded text-center text-[11px] font-bold uppercase tracking-wider disabled:opacity-55"
+          ? "h-7 w-20 rounded text-center text-[11px] font-semibold   disabled:opacity-55"
           : "btn btn-sm w-28",
         compact
           ? full
@@ -785,7 +785,7 @@ function Preferences({ plan }: { plan: SchedulePlan }) {
       </label>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-muted">Best time of day</legend>
+        <legend className="mb-2 text-xs font-semibold text-muted">Best time of day</legend>
         <div className="grid grid-cols-3 gap-1.5">
           {TIMES.map((t) => (
             <button
@@ -803,7 +803,7 @@ function Preferences({ plan }: { plan: SchedulePlan }) {
       </fieldset>
 
       <fieldset>
-        <legend className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-muted">Days off, if possible</legend>
+        <legend className="mb-2 text-xs font-semibold text-muted">Days off, if possible</legend>
         <div className="grid grid-cols-5 gap-1.5">
           {WEEKDAYS.map((d) => (
             <button
@@ -820,7 +820,7 @@ function Preferences({ plan }: { plan: SchedulePlan }) {
       </fieldset>
 
       <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-muted">Favorite professors</p>
+        <p className="mb-2 text-xs font-semibold text-muted">Favorite professors</p>
         {fav.instructors.length ? (
           <div className="flex flex-wrap gap-1.5">
             {fav.instructors.map((name) => (
@@ -841,7 +841,7 @@ function Preferences({ plan }: { plan: SchedulePlan }) {
       </div>
 
       <div>
-        <p className="mb-2 text-xs font-bold uppercase tracking-[0.14em] text-muted">
+        <p className="mb-2 text-xs font-semibold text-muted">
           My commitments
         </p>
         {plan.commitments.length ? (
@@ -850,7 +850,7 @@ function Preferences({ plan }: { plan: SchedulePlan }) {
               .sort((a, b) => WEEKDAYS.indexOf(a.day) - WEEKDAYS.indexOf(b.day) || a.start - b.start)
               .map((c) => (
                 <li key={c.id} className="flex items-center gap-2 text-xs">
-                  <span className="w-8 font-bold text-ink">{DAY_LABELS[c.day]}</span>
+                  <span className="w-8 font-semibold text-ink">{DAY_LABELS[c.day]}</span>
                   <span className="min-w-0 flex-1 truncate text-ink-2">{c.label || "Busy"}</span>
                   <span className="text-[11px] tabular-nums text-muted">
                     {formatClock(c.start, true)}–{formatClock(c.end, true)}

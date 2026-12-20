@@ -21,7 +21,7 @@ export default function PrivacyPage() {
       <main className="flex-1">
         <article className="mx-auto max-w-2xl px-4 py-14 sm:px-6 sm:py-20">
           <p className="eyebrow">Legal</p>
-          <h1 className="mt-4 text-5xl font-bold text-ink sm:text-6xl">
+          <h1 className="mt-4 text-4xl font-semibold text-ink sm:text-5xl">
             Privacy Policy
           </h1>
           <p className="mt-4 text-lg leading-relaxed text-muted">

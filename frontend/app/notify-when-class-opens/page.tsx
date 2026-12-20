@@ -82,7 +82,7 @@ export default function NotifyPage() {
             ]}
           />
           <p className="eyebrow mt-6">Seat alerts</p>
-          <h1 className="mt-3 text-5xl font-bold text-ink sm:text-6xl">Get notified when a full class opens at USM</h1>
+          <h1 className="mt-3 text-4xl font-semibold text-ink sm:text-5xl">Get notified when a full class opens at USM</h1>
           <p className="mt-5 text-lg leading-relaxed text-ink-2">
             A full class in SOAR isn&apos;t closed for good. Seats open whenever someone drops, and they go to whoever
             notices first. Ping My Nest watches the sections you pick and emails you the moment one opens, so that&apos;s
@@ -98,13 +98,13 @@ export default function NotifyPage() {
           </div>
 
           <section className="mt-14" aria-labelledby="steps">
-            <h2 id="steps" className="text-3xl font-bold text-ink">
+            <h2 id="steps" className="text-3xl font-semibold text-ink">
               How it works
             </h2>
             <ol className="mt-6 space-y-5">
               {steps.map((s, i) => (
                 <li key={s.title} className="flex gap-4">
-                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-bold text-ink">
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-accent text-sm font-semibold text-ink">
                     {i + 1}
                   </span>
                   <div>
@@ -117,7 +117,7 @@ export default function NotifyPage() {
           </section>
 
           <section className="mt-14" aria-labelledby="tips">
-            <h2 id="tips" className="text-3xl font-bold text-ink">
+            <h2 id="tips" className="text-3xl font-semibold text-ink">
               Better odds of getting in
             </h2>
             <ul className="mt-5 list-disc space-y-3 pl-5 leading-relaxed text-ink-2">
@@ -141,7 +141,7 @@ export default function NotifyPage() {
           </section>
 
           <section className="mt-14" aria-labelledby="popular">
-            <h2 id="popular" className="text-3xl font-bold text-ink">
+            <h2 id="popular" className="text-3xl font-semibold text-ink">
               Popular intro classes
             </h2>
             <ul className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -160,7 +160,7 @@ export default function NotifyPage() {
           </section>
 
           <section className="mt-14" aria-labelledby="faq">
-            <h2 id="faq" className="text-3xl font-bold text-ink">
+            <h2 id="faq" className="text-3xl font-semibold text-ink">
               Questions
             </h2>
             <dl className="mt-5 divide-y divide-line border-y border-line">

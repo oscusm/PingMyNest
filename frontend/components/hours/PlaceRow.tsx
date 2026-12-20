@@ -135,7 +135,7 @@ export function PlaceRow({
             <div key={x.id} className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 {combined && (
-                  <p className="text-[11px] font-bold uppercase tracking-[0.12em] text-muted">{shortName(x, i === 0)}</p>
+                  <p className="text-[11px] font-semibold text-muted">{shortName(x, i === 0)}</p>
                 )}
                 <StatusLine p={x} now={now} />
                 <UnusualNote p={x} />
@@ -143,7 +143,7 @@ export function PlaceRow({
               <p
                 className={cn(
                   "shrink-0 text-right text-sm font-semibold tabular-nums",
-                  combined && "pt-[15px]",
+                  combined && "pt-4",
                   x.today.closed ? "text-full" : "text-ink",
                 )}
               >
@@ -163,12 +163,12 @@ export function PlaceRow({
           <table className="w-full text-sm">
             {combined && (
               <thead>
-                <tr className="text-left text-[11px] font-bold uppercase tracking-[0.12em] text-muted">
-                  <th className="pb-1.5 font-bold" scope="col">
+                <tr className="text-left text-[11px] font-semibold text-muted">
+                  <th className="pb-1.5 font-semibold" scope="col">
                     <span className="sr-only">Day</span>
                   </th>
                   {all.map((x, i) => (
-                    <th key={x.id} scope="col" className="pb-1.5 text-right font-bold">
+                    <th key={x.id} scope="col" className="pb-1.5 text-right font-semibold">
                       {shortName(x, i === 0)}
                     </th>
                   ))}

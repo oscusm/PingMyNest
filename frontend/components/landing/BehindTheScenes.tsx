@@ -82,9 +82,9 @@ export function BehindTheScenes() {
         <div className="flex flex-wrap items-end justify-between gap-6">
           <div className="max-w-2xl">
             <p className="eyebrow !text-accent">Behind the scenes</p>
-            <h2 id="bts-heading" className="mt-4 text-5xl font-bold sm:text-6xl">
-              How we check {pulse ? formatNumber(pulse.catalog.courses) : "every"} courses{" "}
-              <span className="text-accent">without hammering USM</span>.
+            <h2 id="bts-heading" className="mt-4 text-4xl font-semibold sm:text-5xl">
+              How we check {pulse ? `${formatNumber(pulse.catalog.courses)} courses` : "every course"} without
+              hammering USM
             </h2>
           </div>
           <LiveBadge status={failed && !pulse ? "unreachable" : status} pulse={pulse} now={now} stale={failed} />
@@ -132,7 +132,7 @@ export function BehindTheScenes() {
                   </span>
                   <span
                     className={cn(
-                      "mt-2 hidden text-xs font-semibold uppercase tracking-wider transition-colors sm:block",
+                      "mt-2 hidden text-xs font-semibold   transition-colors sm:block",
                       i === index ? "text-white" : "text-white/45 group-hover:text-white/80",
                     )}
                   >
@@ -256,7 +256,7 @@ function SlideHeader({ kicker, title, children }: { kicker: string; title: React
   return (
     <div className="max-w-2xl">
       <p className="eyebrow">{kicker}</p>
-      <h3 className="mt-3 font-display text-3xl font-extrabold uppercase leading-[0.95] sm:text-4xl">{title}</h3>
+      <h3 className="mt-3 font-display text-3xl font-semibold leading-[1.05] sm:text-4xl">{title}</h3>
       {children ? <p className="mt-3 text-[15px] leading-relaxed text-ink-2">{children}</p> : null}
     </div>
   );
@@ -265,7 +265,7 @@ function SlideHeader({ kicker, title, children }: { kicker: string; title: React
 function Stat({ value, label, hint, compact }: { value: number | null | undefined; label: string; hint?: string; compact?: boolean }) {
   return (
     <div className="border-l-2 border-accent pl-4">
-      <AnimatedNumber value={value} compact={compact} className="block font-display text-4xl font-extrabold tabular-nums sm:text-5xl" />
+      <AnimatedNumber value={value} compact={compact} className="block font-display text-4xl font-semibold tabular-nums sm:text-5xl" />
       <p className="mt-1 text-sm font-semibold text-ink">{label}</p>
       {hint ? <p className="mt-0.5 text-xs text-muted">{hint}</p> : null}
     </div>

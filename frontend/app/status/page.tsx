@@ -66,7 +66,7 @@ export default function StatusPage() {
       <main className="flex-1">
         <div className="mx-auto max-w-4xl px-4 py-14 sm:px-6 sm:py-20">
           <p className="eyebrow">Status</p>
-          <h1 className="mt-4 text-5xl font-bold text-ink sm:text-6xl">System status</h1>
+          <h1 className="mt-4 text-4xl font-semibold text-ink sm:text-5xl">System status</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted">
             Live uptime for Ping My Nest and the USM SOAR services it depends on. Our services are checked
             every minute, USM&apos;s every five, gently.
@@ -121,7 +121,7 @@ function Banner({ data, failed, now }: { data: StatusResponse; failed: boolean; 
     <div className={cn("mt-10 flex flex-col gap-3 rounded-lg border p-5 sm:flex-row sm:items-center sm:justify-between", s.soft)}>
       <div className="flex items-center gap-3">
         <s.Icon className={cn("h-7 w-7 shrink-0", s.text)} aria-hidden />
-        <p className="text-xl font-bold text-ink">{headline(data.state, affected)}</p>
+        <p className="text-xl font-semibold text-ink">{headline(data.state, affected)}</p>
       </div>
       <p className="flex items-center gap-1.5 text-sm text-muted" aria-live="polite">
         <RefreshCw className="h-3.5 w-3.5" aria-hidden />
@@ -308,7 +308,7 @@ function ApiDown() {
     <div className={cn("mt-10 flex items-start gap-3 rounded-lg border p-5", stateStyle.down.soft)}>
       <XCircle className="mt-0.5 h-6 w-6 shrink-0 text-full" aria-hidden />
       <div>
-        <p className="text-lg font-bold text-ink">We can&apos;t reach our API right now</p>
+        <p className="text-lg font-semibold text-ink">We can&apos;t reach our API right now</p>
         <p className="mt-1 text-sm text-ink-2">
           The status data comes from it, so this page will fill in once it&apos;s back. Seat checks keep
           running separately.

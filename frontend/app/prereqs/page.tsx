@@ -37,7 +37,7 @@ function PrereqsInner() {
         <section className="border-b border-line bg-surface">
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12">
             <p className="eyebrow">Prerequisites</p>
-            <h1 className="mt-4 text-5xl font-bold text-ink sm:text-6xl">Prereq map</h1>
+            <h1 className="mt-4 text-4xl font-semibold text-ink sm:text-5xl">Prereq map</h1>
             <p className="mt-3 max-w-xl text-muted">
               See everything you need before a course, the fastest order to take it, and what it
               opens up next.
@@ -66,7 +66,7 @@ function PrereqsInner() {
             <>
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
-                  <h2 className="text-4xl font-bold text-ink">{target}</h2>
+                  <h2 className="text-4xl font-semibold text-ink">{target}</h2>
                   <p className="mt-1 text-ink-2">{node?.title}</p>
                 </div>
                 <div className="flex flex-wrap items-center gap-5 text-sm text-ink-2" aria-label="Legend">
@@ -102,13 +102,13 @@ function PrereqsInner() {
               <div className="mt-12 grid gap-10 lg:grid-cols-3">
                 {plan.length > 1 ? (
                   <section aria-labelledby="plan-heading">
-                    <h3 id="plan-heading" className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
+                    <h3 id="plan-heading" className="text-xs font-semibold text-muted">
                       Fastest path · {plan.length} semesters
                     </h3>
                     <ol className="mt-4 space-y-3">
                       {plan.map((sem, i) => (
                         <li key={i} className="flex gap-4">
-                          <span className="w-6 shrink-0 font-display text-2xl font-extrabold leading-none text-line-strong">
+                          <span className="w-6 shrink-0 font-display text-2xl font-semibold leading-none text-line-strong">
                             {i + 1}
                           </span>
                           <span className="flex flex-wrap gap-1.5">
@@ -128,7 +128,7 @@ function PrereqsInner() {
                 ) : null}
 
                 <section aria-labelledby="unlocks-heading">
-                  <h3 id="unlocks-heading" className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
+                  <h3 id="unlocks-heading" className="text-xs font-semibold text-muted">
                     Unlocks next
                   </h3>
                   {unlocks.length ? (
@@ -152,7 +152,7 @@ function PrereqsInner() {
                 </section>
 
                 <section aria-labelledby="usm-heading">
-                  <h3 id="usm-heading" className="text-xs font-bold uppercase tracking-[0.14em] text-muted">
+                  <h3 id="usm-heading" className="text-xs font-semibold text-muted">
                     USM&apos;s wording
                   </h3>
                   <p className="mt-4 border-l-4 border-line-strong pl-4 text-sm leading-relaxed text-ink-2">

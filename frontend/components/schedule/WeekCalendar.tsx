@@ -248,7 +248,7 @@ export function WeekCalendar({
         >
           <div />
           {days.map((d) => (
-            <div key={d} className="border-l border-line py-2.5 text-center text-xs font-bold uppercase tracking-[0.14em] text-muted">
+            <div key={d} className="border-l border-line py-2.5 text-center text-xs font-semibold text-muted">
               {DAY_LABELS[d]}
             </div>
           ))}
@@ -317,7 +317,7 @@ export function WeekCalendar({
                           onClick={ev.onCrossOut}
                           aria-label={`Cross out ${ev.title}`}
                           title="Cross out this course"
-                          className="peer absolute bottom-0 right-0 z-10 grid h-5 w-5 place-items-center rounded-sm text-sm font-bold leading-none hover:bg-current/10"
+                          className="peer absolute bottom-0 right-0 z-10 grid h-5 w-5 place-items-center rounded-sm text-sm font-semibold leading-none hover:bg-current/10"
                         >
                           ×
                         </button>
@@ -330,7 +330,7 @@ export function WeekCalendar({
                           ev.onCrossOut && "peer-hover:line-through peer-hover:opacity-60",
                         )}
                       >
-                        <span className="block truncate text-xs font-bold leading-tight">{ev.title}</span>
+                        <span className="block truncate text-xs font-semibold leading-tight">{ev.title}</span>
                         {ev.end - ev.start >= 45 ? (
                           <span className="block truncate text-[11px] leading-tight opacity-80">{ev.subtitle}</span>
                         ) : null}
@@ -368,7 +368,7 @@ export function WeekCalendar({
                           "repeating-linear-gradient(135deg, var(--subtle) 0 6px, color-mix(in srgb, var(--line-strong) 70%, transparent) 6px 12px)",
                       }}
                     >
-                      <span className="block truncate text-xs font-bold leading-tight">{c.label || "Busy"}</span>
+                      <span className="block truncate text-xs font-semibold leading-tight">{c.label || "Busy"}</span>
                       {c.end - c.start >= 45 ? (
                         <span className="block truncate text-[10px] tabular-nums leading-tight text-ink-2">
                           {formatClock(c.start, true)}–{formatClock(c.end, true)}
@@ -395,7 +395,7 @@ export function WeekCalendar({
                       )}
                       style={{ top: top(ev.start), height: height(ev) }}
                     >
-                      <span className="block truncate text-xs font-bold leading-tight">{ev.title}</span>
+                      <span className="block truncate text-xs font-semibold leading-tight">{ev.title}</span>
                       {ev.end - ev.start >= 45 ? (
                         <span className="block truncate text-[11px] leading-tight">{ev.subtitle}</span>
                       ) : null}
@@ -407,7 +407,7 @@ export function WeekCalendar({
                     className="pointer-events-none absolute inset-x-1 z-20 rounded-[3px] border-2 border-dashed border-ink/60 bg-surface/90 px-1.5 py-1"
                     style={{ top: top(draft.start), height: height(draft) }}
                   >
-                    <span className="text-[10px] font-bold tabular-nums">
+                    <span className="text-[10px] font-semibold tabular-nums">
                       {formatClock(draft.start, true)}–{formatClock(draft.end, true)}
                     </span>
                   </div>
@@ -499,7 +499,7 @@ function CommitmentEditor({
           className="input h-9 min-w-0 flex-1"
           maxLength={40}
         />
-        <button type="button" onClick={onClose} className="text-xs font-bold uppercase tracking-wider text-ink-2 hover:text-ink">
+        <button type="button" onClick={onClose} className="text-xs font-semibold text-ink-2 hover:text-ink">
           Done
         </button>
       </div>
@@ -507,7 +507,7 @@ function CommitmentEditor({
         {DAY_LABELS[c.day]} {formatClock(c.start)}–{formatClock(c.end)}
       </p>
       <div role="group" aria-label="Repeat on">
-        <p className="mb-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-muted">
+        <p className="mb-1.5 text-[11px] font-semibold text-muted">
           Repeat on
         </p>
         <div className="flex gap-1">
@@ -521,7 +521,7 @@ function CommitmentEditor({
                 onClick={() => onCopyTo(d)}
                 title={on ? `Already on ${DAY_LABELS[d]}` : `Repeat on ${DAY_LABELS[d]}`}
                 className={cn(
-                  "h-7 flex-1 rounded text-[11px] font-bold",
+                  "h-7 flex-1 rounded text-[11px] font-semibold",
                   on ? "bg-ink text-white" : "border border-line-strong text-ink-2 hover:border-ink",
                 )}
               >

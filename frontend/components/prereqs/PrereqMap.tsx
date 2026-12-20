@@ -172,7 +172,7 @@ export function PrereqMap({ graph, target, onSelect }: Props) {
                 lit && !lit.nodes.has(n.code) && "opacity-30",
               )}
             >
-              <span className="font-display text-lg font-extrabold uppercase leading-none">{n.code}</span>
+              <span className="font-display text-lg font-semibold leading-none">{n.code}</span>
               <span className={cn("mt-1 truncate text-xs", isTarget ? "text-white/70" : "text-muted")}>
                 {n.known ? n.title : "Not in catalog yet"}
               </span>

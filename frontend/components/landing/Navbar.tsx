@@ -102,7 +102,7 @@ export function Navbar() {
                 </Link>
               ) : null}
               <span
-                className="flex h-9 w-9 items-center justify-center rounded-md bg-accent text-sm font-bold uppercase text-ink"
+                className="flex h-9 w-9 items-center justify-center rounded-md bg-accent text-sm font-semibold text-ink"
                 title={user.email}
               >
                 {user.email[0]}

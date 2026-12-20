@@ -40,9 +40,9 @@ export function Features() {
           <p className="eyebrow">Features</p>
           <h2
             id="features-heading"
-            className="mt-4 text-5xl font-bold text-ink sm:text-6xl"
+            className="mt-4 text-4xl font-semibold text-ink sm:text-5xl"
           >
-            Everything you need to stop refreshing SOAR.
+            Everything you need to get into a full class
           </h2>
           <p className="mt-4 text-lg leading-relaxed text-muted">
             Built around one job: get you into the section you need.
@@ -54,7 +54,7 @@ export function Features() {
             <article className="flex h-full flex-col overflow-hidden rounded-lg border border-line bg-surface">
               <div className="p-7 sm:p-8">
                 <Mail className="h-5 w-5 text-accent-ink" aria-hidden />
-                <h3 className="mt-4 text-xl font-bold text-ink">
+                <h3 className="mt-4 text-xl font-semibold text-ink">
                   Alerts the moment a seat opens
                 </h3>
                 <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted">
@@ -82,7 +82,7 @@ export function Features() {
           <div className="md:col-span-2">
             <article className="flex h-full flex-col rounded-lg border border-line bg-surface p-7">
               <SlidersHorizontal className="h-5 w-5 text-accent-ink" aria-hidden />
-              <h3 className="mt-4 text-xl font-bold text-ink">
+              <h3 className="mt-4 text-xl font-semibold text-ink">
                 Filter like you plan
               </h3>
               <p className="mt-2 text-[15px] leading-relaxed text-muted">
@@ -109,7 +109,7 @@ export function Features() {
                 <SeatBadge status="1 LEFT" />
                 <SeatBadge status="OPEN" />
               </div>
-              <h3 className="mt-5 text-xl font-bold text-ink">
+              <h3 className="mt-5 text-xl font-semibold text-ink">
                 Seat counts at a glance
               </h3>
               <p className="mt-2 text-[15px] leading-relaxed text-muted">
@@ -122,7 +122,7 @@ export function Features() {
           <div className="md:col-span-2">
             <article className="flex h-full flex-col rounded-lg border border-line bg-surface p-7">
               <RotateCcw className="h-5 w-5 text-accent-ink" aria-hidden />
-              <h3 className="mt-4 text-xl font-bold text-ink">
+              <h3 className="mt-4 text-xl font-semibold text-ink">
                 Missed it? Re-watch
               </h3>
               <p className="mt-2 text-[15px] leading-relaxed text-muted">
@@ -134,7 +134,7 @@ export function Features() {
           <div className="md:col-span-2">
             <article className="flex h-full flex-col rounded-lg border border-line bg-ink p-7 text-white">
               <Lock className="h-5 w-5 text-accent" aria-hidden />
-              <h3 className="mt-4 text-xl font-bold">No SOAR login. Ever.</h3>
+              <h3 className="mt-4 text-xl font-semibold">No SOAR login. Ever.</h3>
               <ul className="mt-3 space-y-2 text-[15px] text-white/70">
                 {["Only your email", "Public class data only", "No passwords to leak"].map(
                   (t) => (
@@ -151,8 +151,8 @@ export function Features() {
           <div className="md:col-span-6">
             <article className="grid h-full overflow-hidden rounded-lg border border-line bg-surface md:grid-cols-[1fr_1.15fr]">
               <div className="flex flex-col p-7 sm:p-8">
-                <p className="text-xs font-bold uppercase tracking-[0.14em] text-accent-ink">New</p>
-                <h3 className="mt-3 text-xl font-bold text-ink">Build your whole week</h3>
+                <p className="text-xs font-semibold text-accent-ink">New</p>
+                <h3 className="mt-3 text-xl font-semibold text-ink">Build your whole week</h3>
                 <p className="mt-2 max-w-md text-[15px] leading-relaxed text-muted">
                   Add the courses you need and we line up every schedule that fits, without
                   clashes. Drag on the calendar to block out work, practice or anything else, and
@@ -181,7 +181,7 @@ export function Features() {
                     {PREVIEW_DAYS.map((d) => (
                       <p
                         key={d}
-                        className="border-l border-line py-2 text-center text-[10px] font-bold uppercase tracking-[0.14em] text-muted first:border-l-0"
+                        className="border-l border-line py-2 text-center text-[10px] font-semibold text-muted first:border-l-0"
                       >
                         {d}
                       </p>
@@ -205,7 +205,7 @@ export function Features() {
                     {PREVIEW_BLOCKS.map((b) => (
                       <div
                         key={`${b.day}-${b.row}`}
-                        className={`z-10 mx-1 overflow-hidden rounded-[3px] border px-1.5 py-0.5 text-[10px] font-bold leading-tight ${toneClass[b.tone]}`}
+                        className={`z-10 mx-1 overflow-hidden rounded-[3px] border px-1.5 py-0.5 text-[10px] font-semibold leading-tight ${toneClass[b.tone]}`}
                         style={{ gridColumn: b.day + 1, gridRow: `${b.row} / span ${b.span}` }}
                       >
                         {b.label}

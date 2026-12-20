@@ -9,30 +9,26 @@ export function FinalCTA() {
 
   return (
     <section className="px-4 pb-24 sm:px-6 sm:pb-28" aria-labelledby="cta-heading">
-      <div className="mx-auto max-w-6xl rounded-lg bg-accent px-6 py-16 text-center text-ink sm:px-12 sm:py-20">
+      <div className="mx-auto max-w-6xl rounded-2xl bg-accent px-6 py-16 text-center text-ink sm:px-12 sm:py-20">
         <div>
-          <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-md bg-white">
-            <BrandLogo className="h-11 w-11" title="" />
-          </span>
+          <BrandLogo className="mx-auto h-12 w-12" title="" />
           <h2
             id="cta-heading"
-            className="mx-auto mt-8 max-w-3xl text-5xl font-extrabold sm:text-7xl"
+            className="mx-auto mt-6 max-w-3xl text-4xl font-semibold sm:text-6xl"
           >
-            Registration is stressful.{" "}
-            <span className="underline decoration-[0.08em] underline-offset-[0.12em]">Waiting</span>{" "}
-            doesn&apos;t have to be.
+            Stop refreshing SOAR for a seat
           </h2>
           <p className="mx-auto mt-5 max-w-lg text-lg font-medium leading-relaxed text-ink/80">
-            Start watching the classes you need. We&apos;ll ping you the moment a seat opens.
+            Watch the full sections you need and get an email when one opens. Free for USM students.
           </p>
           <div className="mt-9 flex flex-wrap items-center justify-center gap-3">
             <Link href={user ? "/search" : "/signup"} className="btn btn-primary h-12 px-6">
-              {user ? "Search classes" : "Start watching (it's free)"}
+              {user ? "Search classes" : "Start watching classes"}
             </Link>
             {!user ? (
               <Link
                 href="/search"
-                className="btn h-12 border-2 border-ink px-6 text-ink hover:bg-ink hover:text-accent"
+                className="btn h-12 border border-ink/30 px-6 text-ink hover:bg-ink/5"
               >
                 Browse classes
               </Link>
