@@ -42,17 +42,15 @@ export function BehindTheScenes() {
   const reduce = useReducedMotion();
 
   const [index, setIndex] = useState(0);
-  const [direction, setDirection] = useState(1);
   // autoplay until the visitor takes over; hovering or focusing pauses it
   const [playing, setPlaying] = useState(true);
   const [held, setHeld] = useState(false);
 
-  const go = useCallback((next: number, dir?: number) => {
-    setDirection(dir ?? (next > index ? 1 : -1));
+  const go = useCallback((next: number) => {
     setIndex((next + slides.length) % slides.length);
-  }, [index]);
+  }, []);
 
-  const step = useCallback((dir: 1 | -1) => go(index + dir, dir), [go, index]);
+  const step = useCallback((dir: 1 | -1) => go(index + dir), [go, index]);
 
   // the active tab's bar is a CSS animation; when it ends, advance. Pausing
   // (hover, focus, off screen) just pauses the animation, so no timers.
@@ -68,8 +66,6 @@ export function BehindTheScenes() {
     if (swipe < -80) manual(() => step(1));
     else if (swipe > 80) manual(() => step(-1));
   };
-
-  const status = pulse?.worker.status;
 
   return (
     <section
@@ -87,7 +83,6 @@ export function BehindTheScenes() {
               hammering USM
             </h2>
           </div>
-          <LiveBadge status={failed && !pulse ? "unreachable" : status} pulse={pulse} now={now} stale={failed} />
         </div>
 
         <div
@@ -143,34 +138,33 @@ export function BehindTheScenes() {
             })}
           </div>
 
-          {/* height follows the slide, animated, so short slides don't leave a hole */}
-          <motion.div layout transition={{ duration: reduce ? 0 : 0.45, ease: [0.22, 1, 0.36, 1] }} className="relative mt-6">
-            <AnimatePresence initial={false} custom={direction} mode="popLayout">
-              <motion.div
-                key={slides[index].id}
-                id={`bts-slide-${slides[index].id}`}
+          {/* every slide sits in the same grid cell, so the box is as tall as
+              the tallest slide and nothing below moves when slides change */}
+          <motion.div
+            className="mt-6 grid"
+            drag={reduce ? false : "x"}
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.12}
+            dragSnapToOrigin
+            onDragEnd={onDragEnd}
+          >
+            {slides.map((s, i) => (
+              <div
+                key={s.id}
+                id={`bts-slide-${s.id}`}
                 role="tabpanel"
                 aria-roledescription="slide"
-                aria-label={`${index + 1} of ${slides.length}: ${slides[index].label}`}
-                custom={direction}
-                variants={{
-                  enter: (dir: number) => ({ x: reduce ? 0 : dir * 80, opacity: 0 }),
-                  center: { x: 0, opacity: 1 },
-                  exit: (dir: number) => ({ x: reduce ? 0 : dir * -80, opacity: 0 }),
-                }}
-                initial="enter"
-                animate="center"
-                exit="exit"
-                transition={{ duration: reduce ? 0.15 : 0.45, ease: [0.22, 1, 0.36, 1] }}
-                drag={reduce ? false : "x"}
-                dragConstraints={{ left: 0, right: 0 }}
-                dragElastic={0.18}
-                onDragEnd={onDragEnd}
-                className="flex flex-col justify-center rounded-lg bg-bg p-5 text-ink shadow-[var(--shadow-float)] sm:min-h-[420px] sm:p-8"
+                aria-label={`${i + 1} of ${slides.length}: ${s.label}`}
+                aria-hidden={i !== index}
+                inert={i !== index}
+                className={cn(
+                  "col-start-1 row-start-1 flex flex-col justify-center rounded-lg bg-bg p-5 text-ink transition-opacity duration-300 sm:p-8",
+                  i === index ? "opacity-100" : "pointer-events-none opacity-0",
+                )}
               >
-                {slides[index].render({ pulse, now })}
-              </motion.div>
-            </AnimatePresence>
+                {s.render({ pulse, now })}
+              </div>
+            ))}
           </motion.div>
 
           <div className="mt-6 flex items-center justify-between gap-4">
@@ -209,44 +203,6 @@ export function BehindTheScenes() {
         </div>
       </div>
     </section>
-  );
-}
-
-function LiveBadge({
-  status,
-  pulse,
-  now,
-  stale,
-}: {
-  status: PulseResponse["worker"]["status"] | "unreachable" | undefined;
-  pulse: PulseResponse | null;
-  now: number;
-  stale: boolean;
-}) {
-  const last = pulse?.worker.last_cycle;
-  let label = "Connecting…";
-  let dot = "bg-white/40";
-  if (status === "live") {
-    label = `Worker live · last check ${timeAgo(last?.started_at, now)}`;
-    dot = "";
-  } else if (status === "stalled") {
-    label = `Worker paused · last check ${timeAgo(last?.started_at, now)}`;
-    dot = "bg-low";
-  } else if (status === "offline") {
-    label = "Worker hasn't run yet";
-    dot = "bg-white/40";
-  } else if (status === "unreachable") {
-    label = "Live data unavailable";
-    dot = "bg-full";
-  }
-  return (
-    <p
-      className="inline-flex items-center gap-2.5 rounded-md border border-white/15 px-3.5 py-2 font-mono text-[13px] text-white/85"
-      aria-live="polite"
-    >
-      <span className={cn("live-dot", dot, stale && "opacity-50")} aria-hidden />
-      {label}
-    </p>
   );
 }
 
