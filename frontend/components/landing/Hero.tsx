@@ -5,7 +5,7 @@ import { Search } from "lucide-react";
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FadeIn } from "./FadeIn";
-import { HeroPreview } from "./HeroPreview";
+import { AlertPreview } from "./AlertPreview";
 import { CourseCombobox } from "@/components/search/CourseCombobox";
 
 // Shown until enough students watch courses for a real Popular list
@@ -98,7 +98,7 @@ export function Hero({ popular = [] }: { popular?: string[] }) {
 
       <div className="relative mx-auto -mt-40 max-w-6xl px-4 pb-16 sm:-mt-56 sm:px-6 lg:-mt-64 lg:pb-20">
         <FadeIn className="mx-auto max-w-4xl">
-          <HeroPreview />
+          <AlertPreview course={real ? chips[0] : undefined} />
         </FadeIn>
       </div>
     </section>
