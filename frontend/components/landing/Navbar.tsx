@@ -34,6 +34,9 @@ export function Navbar() {
   const onLanding = pathname === "/";
   const signedInLinks = user?.admin ? [...appLinks, { href: "/admin", label: "Admin" }] : appLinks;
   const links = onLanding ? sectionLinks : user ? signedInLinks : appLinks.slice(0, 3);
+  // On the home page the bar floats over the hero photo, see-through with
+  // white text, until the page scrolls or the menu opens.
+  const overHero = onLanding && !scrolled && !open;
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -54,10 +57,13 @@ export function Navbar() {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 transition-[background,border-color,backdrop-filter] duration-200",
-        scrolled || open
-          ? "border-b border-line bg-bg/80 backdrop-blur-xl"
-          : "border-b border-transparent",
+        "top-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-200",
+        onLanding ? "fixed inset-x-0" : "sticky",
+        overHero
+          ? "border-b border-transparent"
+          : scrolled || open
+            ? "border-b border-line bg-bg/80 backdrop-blur-xl"
+            : "border-b border-transparent",
       )}
     >
       <nav
@@ -65,7 +71,7 @@ export function Navbar() {
         aria-label="Primary"
       >
         <div className="flex items-center gap-8">
-          <Wordmark />
+          <Wordmark inverted={overHero} />
           <ul className="hidden items-center gap-1 md:flex">
             {links.map((link) => {
               const active = pathname === link.href;
@@ -75,7 +81,11 @@ export function Navbar() {
                     href={link.href}
                     className={cn(
                       "rounded-lg px-3 py-2 text-sm transition-colors",
-                      active ? "font-medium text-ink" : "text-muted hover:text-ink",
+                      overHero
+                        ? "text-white/85 hover:text-white"
+                        : active
+                          ? "font-medium text-ink"
+                          : "text-muted hover:text-ink",
                     )}
                   >
                     {link.label}
@@ -92,12 +102,12 @@ export function Navbar() {
           ) : user ? (
             <>
               {onLanding && user.admin ? (
-                <Link href="/admin" className="btn btn-ghost btn-sm">
+                <Link href="/admin" className={cn("btn btn-ghost btn-sm", overHero && "text-white hover:bg-white/10 hover:text-white")}>
                   Admin
                 </Link>
               ) : null}
               {onLanding ? (
-                <Link href="/watches" className="btn btn-ghost btn-sm">
+                <Link href="/watches" className={cn("btn btn-ghost btn-sm", overHero && "text-white hover:bg-white/10 hover:text-white")}>
                   My watches
                 </Link>
               ) : null}
@@ -110,10 +120,16 @@ export function Navbar() {
             </>
           ) : (
             <>
-              <Link href="/signup" className="btn btn-ghost btn-sm">
+              <Link
+                href="/signup"
+                className={cn("btn btn-ghost btn-sm", overHero && "text-white hover:bg-white/10 hover:text-white")}
+              >
                 Sign in
               </Link>
-              <Link href="/signup" className="btn btn-primary btn-sm">
+              <Link
+                href="/signup"
+                className={cn("btn btn-sm", overHero ? "bg-white text-ink hover:bg-white/90" : "btn-primary")}
+              >
                 Get started
               </Link>
             </>
@@ -122,7 +138,10 @@ export function Navbar() {
 
         <button
           type="button"
-          className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-ink hover:bg-subtle md:hidden"
+          className={cn(
+            "inline-flex h-10 w-10 items-center justify-center rounded-lg md:hidden",
+            overHero ? "text-white hover:bg-white/10" : "text-ink hover:bg-subtle",
+          )}
           aria-label={open ? "Close menu" : "Open menu"}
           aria-expanded={open}
           onClick={() => setOpen((v) => !v)}
