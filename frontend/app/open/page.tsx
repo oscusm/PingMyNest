@@ -62,14 +62,20 @@ function useBoard() {
   return { data, failed };
 }
 
+function hasHours(p: BoardPlace) {
+  return p.week.some((d) => d.known);
+}
+
 export default function OpenPage() {
   const { data, failed } = useBoard();
   const now = useNow(15_000);
   const nowMin = centralMinutes(now);
   const openCount = data?.places.filter((p) => p.status.open).length ?? 0;
-  // only places with hours posted count toward "N of M open"
-  const listedCount = data?.places.filter((p) => p.week.some((d) => d.known)).length ?? 0;
-  const anyHours = data?.places.some((p) => p.week.some((d) => d.known)) ?? false;
+  // a place shows up once it has hours posted this week; until then it
+  // would only be a name with nothing to tell
+  const listed = data?.places.filter(hasHours) ?? [];
+  const listedCount = listed.length;
+  const anyHours = listedCount > 0;
 
   return (
     <>
@@ -110,17 +116,12 @@ export default function OpenPage() {
               )}
 
               {groups.map(({ category, title, Icon }) => {
-                const places = data.places.filter((p) => p.category === category);
+                const places = listed.filter((p) => p.category === category);
                 if (places.length === 0) return null;
                 // a place located in another listed place (the Climbing Wall
                 // in the Payne Center) is shown inside that place's card
                 const names = new Set(places.map((p) => p.name));
-                const nested = places.filter((p) => !names.has(p.location) || p.location === p.name);
-                // places with nothing posted this week go in one short list
-                // instead of a card each
-                const hasHours = (p: BoardPlace) => p.week.some((d) => d.known);
-                const top = nested.filter(hasHours);
-                const pending = nested.filter((p) => !hasHours(p));
+                const top = places.filter((p) => !names.has(p.location) || p.location === p.name);
                 const inside = (parent: string) => places.filter((p) => p.location === parent && p.name !== parent);
                 return (
                   <section key={category} className="mt-8" aria-labelledby={`group-${category}`}>
@@ -132,32 +133,16 @@ export default function OpenPage() {
                       <Icon className="h-4 w-4" aria-hidden />
                       {title}
                     </h2>
-                    <ul className={top.length ? "mt-3 space-y-3" : "hidden"}>
+                    <ul className="mt-3 space-y-3">
                       {top.map((p) => (
                         <PlaceRow key={p.id} place={p} inside={inside(p.name)} now={now} nowMin={nowMin} />
                       ))}
                     </ul>
-                    {pending.length > 0 && (
-                      <div className="card mt-3 px-4 py-3 sm:px-5">
-                        <p className="text-sm font-semibold text-ink">Hours not posted yet</p>
-                        <p className="mt-1 text-sm leading-relaxed text-muted">
-                          {pending.map((p, i) => (
-                            <span key={p.id}>
-                              {i > 0 ? " · " : ""}
-                              <span className="whitespace-nowrap">
-                                {p.name}
-                                {pending.some((q) => q.id !== p.id && q.name === p.name) ? ` (${p.location})` : ""}
-                              </span>
-                            </span>
-                          ))}
-                        </p>
-                      </div>
-                    )}
                   </section>
                 );
               })}
 
-              <HoursAlerts places={data.places} />
+              <HoursAlerts places={listed} />
             </>
           )}
 
