@@ -4,7 +4,7 @@ import { useId, useState } from "react";
 import { ChevronDown, ExternalLink } from "lucide-react";
 import type { BoardPlace } from "@/lib/api";
 import { cn } from "@/lib/cn";
-import { formatSpan, minutesUntil, shortDate } from "@/lib/hours";
+import { dateRange, formatSpan, minutesUntil, shortDate, weekRuns, type Run } from "@/lib/hours";
 import { DayTimeline } from "./DayTimeline";
 
 type Tone = "open" | "soon" | "closed" | "unknown";
@@ -65,6 +65,25 @@ function dayName(i: number, weekday: string) {
   return i === 0 ? "Today" : i === 1 ? "Tomorrow" : weekday.slice(0, 3);
 }
 
+function runLabel(p: BoardPlace, run: Run, withDates: boolean) {
+  const first = p.week[run.from];
+  if (run.from === run.to) {
+    return (
+      <>
+        {dayName(run.from, first.weekday)}
+        {withDates ? <span className="font-normal text-muted"> {shortDate(first.date)}</span> : null}
+      </>
+    );
+  }
+  const last = p.week[run.to];
+  return (
+    <>
+      {first.weekday.slice(0, 3)} – {last.weekday.slice(0, 3)}
+      {withDates ? <span className="font-normal text-muted"> {dateRange(first.date, last.date)}</span> : null}
+    </>
+  );
+}
+
 /**
  * One card per place. Places inside it (`inside`, e.g. the Climbing Wall in
  * the Payne Center) share the card: each gets its own status line, its own
@@ -85,6 +104,7 @@ export function PlaceRow({
   const weekId = useId();
   const all = [p, ...inside];
   const combined = inside.length > 0;
+  const runs = weekRuns(all);
   const tracks = all.map((x, i) => ({
     windows: x.today.windows,
     known: x.today.known,
@@ -156,15 +176,17 @@ export function PlaceRow({
               </thead>
             )}
             <tbody>
-              {p.week.map((d, di) => (
-                <tr key={d.date} className={cn("align-baseline", di === 0 && "font-semibold")}>
+              {runs.map((run, ri) => (
+                <tr key={run.from} className={cn("align-baseline", run.from === 0 && "font-semibold")}>
                   <th scope="row" className="whitespace-nowrap py-0.5 pr-2 text-left font-[inherit] text-ink-2">
-                    {dayName(di, d.weekday)}
-                    {combined ? null : <span className="font-normal text-muted"> {shortDate(d.date)}</span>}
+                    {runLabel(p, run, !combined)}
                   </th>
                   {all.map((x) => {
-                    const xd = x.week[di];
+                    const xd = x.week[run.from];
                     if (!xd) return <td key={x.id} />;
+                    // a reason is said once, where it starts, not on every row
+                    const prev = ri > 0 ? x.week[runs[ri - 1].from] : undefined;
+                    const note = xd.unusual && xd.note && xd.note !== (prev?.unusual ? prev.note : "") ? xd.note : "";
                     return (
                       <td
                         key={x.id}
@@ -174,7 +196,7 @@ export function PlaceRow({
                         )}
                       >
                         <span className="whitespace-nowrap">{xd.summary}</span>
-                        {xd.unusual && xd.note ? <span className="block text-xs font-normal text-low">{xd.note}</span> : null}
+                        {note ? <span className="block text-xs font-normal text-low">{note}</span> : null}
                       </td>
                     );
                   })}

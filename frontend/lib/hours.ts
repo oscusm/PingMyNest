@@ -66,3 +66,29 @@ export function segments(windows: { opens: string; closes: string }[], start = 5
     })
     .filter((s): s is Segment => s !== null);
 }
+
+export type Run = { from: number; to: number };
+
+/** "Dec 23 – 26", or "Dec 30 – Jan 1" across a month. */
+export function dateRange(from: string, to: string) {
+  const a = shortDate(from);
+  const b = shortDate(to);
+  return a.split(" ")[0] === b.split(" ")[0] ? `${a} – ${b.split(" ")[1]}` : `${a} – ${b}`;
+}
+
+/**
+ * Days in a row with the same hours (and the same reason) for every place
+ * become one row, so a week of "Closed · Winter Break" reads once. Today
+ * always gets its own row.
+ */
+export function weekRuns(places: { week: { summary: string; unusual: boolean; note: string }[] }[]): Run[] {
+  const days = places[0]?.week.length ?? 0;
+  const key = (i: number) => JSON.stringify(places.map((x) => [x.week[i]?.summary, x.week[i]?.unusual ? x.week[i]?.note : ""]));
+  const runs: Run[] = [];
+  for (let i = 0; i < days; i++) {
+    const last = runs[runs.length - 1];
+    if (last && last.from !== 0 && key(i) === key(last.to)) last.to = i;
+    else runs.push({ from: i, to: i });
+  }
+  return runs;
+}
