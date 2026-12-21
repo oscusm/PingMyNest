@@ -811,6 +811,23 @@ func (q *Queries) GetSectionLastAvail(ctx context.Context, classNbr int32) (pgty
 	return last_enrollment_avail, err
 }
 
+const getSiteNotice = `-- name: GetSiteNotice :one
+SELECT id, message, tone, active, updated_at FROM site_notice WHERE id
+`
+
+func (q *Queries) GetSiteNotice(ctx context.Context) (SiteNotice, error) {
+	row := q.db.QueryRow(ctx, getSiteNotice)
+	var i SiteNotice
+	err := row.Scan(
+		&i.ID,
+		&i.Message,
+		&i.Tone,
+		&i.Active,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getUserByEmail = `-- name: GetUserByEmail :one
 SELECT id, email, verified, created_at, token_version FROM users WHERE email = $1
 `
@@ -1739,6 +1756,33 @@ func (q *Queries) RevokeRefreshToken(ctx context.Context, id int32) (int64, erro
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const saveSiteNotice = `-- name: SaveSiteNotice :one
+INSERT INTO site_notice (id, message, tone, active, updated_at)
+VALUES (TRUE, $1, $2, $3, now())
+ON CONFLICT (id) DO UPDATE
+SET message = EXCLUDED.message, tone = EXCLUDED.tone, active = EXCLUDED.active, updated_at = now()
+RETURNING id, message, tone, active, updated_at
+`
+
+type SaveSiteNoticeParams struct {
+	Message string
+	Tone    string
+	Active  bool
+}
+
+func (q *Queries) SaveSiteNotice(ctx context.Context, arg SaveSiteNoticeParams) (SiteNotice, error) {
+	row := q.db.QueryRow(ctx, saveSiteNotice, arg.Message, arg.Tone, arg.Active)
+	var i SiteNotice
+	err := row.Scan(
+		&i.ID,
+		&i.Message,
+		&i.Tone,
+		&i.Active,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const seatEventTotalsSince = `-- name: SeatEventTotalsSince :one

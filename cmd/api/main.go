@@ -100,6 +100,9 @@ func main() {
 	registerAdminRoutes(mux, func(h http.HandlerFunc) http.HandlerFunc {
 		return adminMiddleware(sessions, queries, admins, h)
 	}, queries, courses, pcfg, sender)
+	registerNoticeRoutes(mux, func(h http.HandlerFunc) http.HandlerFunc {
+		return adminMiddleware(sessions, queries, admins, h)
+	}, queries)
 	registerHoursRoutes(mux,
 		func(h http.HandlerFunc) http.HandlerFunc { return authMiddleware(sessions, queries, h) },
 		func(h http.HandlerFunc) http.HandlerFunc { return adminMiddleware(sessions, queries, admins, h) },

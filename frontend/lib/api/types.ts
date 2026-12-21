@@ -352,6 +352,16 @@ export type HoursSubscriptionRequest = {
   active?: boolean;
 };
 
+export type NoticeTone = "info" | "warning" | "outage";
+
+/** The message across the top of the site; empty when there is none. */
+export type SiteNotice = {
+  message: string;
+  tone: NoticeTone;
+  active: boolean;
+  updated_at: string | null;
+};
+
 export type PushKey = { enabled: boolean; public_key: string };
 
 export type AdminPlace = {

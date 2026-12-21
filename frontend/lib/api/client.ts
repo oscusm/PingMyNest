@@ -16,6 +16,7 @@ import {
   type HoursSubscription,
   type HoursSubscriptionRequest,
   type PushKey,
+  type SiteNotice,
   type HealthResponse,
   type MeResponse,
   type MessageResponse,
@@ -202,6 +203,9 @@ export const api = {
   pulse: (signal?: AbortSignal) => request<PulseResponse>("/pulse", { auth: false, signal }),
   status: (signal?: AbortSignal) => request<StatusResponse>("/status", { auth: false, signal }),
 
+  /** Public: the admin-written message across the top of the site. */
+  notice: (signal?: AbortSignal) => request<SiteNotice>("/notice", { auth: false, signal }),
+
   /** Public: what's open now and this week's hours. */
   hours: (signal?: AbortSignal) => request<HoursBoard>("/hours", { auth: false, signal }),
   hoursSubscription: (signal?: AbortSignal) => request<HoursSubscription>("/hours/subscription", { signal }),
@@ -233,6 +237,9 @@ export const api = {
       request<AdminSeatEvent[]>("/admin/events", { query: { limit }, signal }),
     cycles: (limit = 200, signal?: AbortSignal) =>
       request<PulseCycle[]>("/admin/cycles", { query: { limit }, signal }),
+    notice: (signal?: AbortSignal) => request<SiteNotice>("/admin/notice", { signal }),
+    saveNotice: (n: Pick<SiteNotice, "message" | "tone" | "active">) =>
+      request<SiteNotice>("/admin/notice", { method: "PUT", body: n }),
     testAlert: () => request<MessageResponse>("/admin/test-alert", { method: "POST" }),
 
     hours: (signal?: AbortSignal) => request<AdminHours>("/admin/hours", { signal }),

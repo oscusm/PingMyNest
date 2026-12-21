@@ -429,3 +429,13 @@ UPDATE push_subscriptions SET last_used_at = now() WHERE id = $1;
 
 -- name: PushSubscriptionTotals :one
 SELECT count(*)::int AS devices, count(DISTINCT user_id)::int AS users FROM push_subscriptions;
+
+-- name: GetSiteNotice :one
+SELECT * FROM site_notice WHERE id;
+
+-- name: SaveSiteNotice :one
+INSERT INTO site_notice (id, message, tone, active, updated_at)
+VALUES (TRUE, $1, $2, $3, now())
+ON CONFLICT (id) DO UPDATE
+SET message = EXCLUDED.message, tone = EXCLUDED.tone, active = EXCLUDED.active, updated_at = now()
+RETURNING *;

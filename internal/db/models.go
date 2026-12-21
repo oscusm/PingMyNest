@@ -130,6 +130,14 @@ type Section struct {
 	UpdatedAt           pgtype.Timestamptz
 }
 
+type SiteNotice struct {
+	ID        bool
+	Message   string
+	Tone      string
+	Active    bool
+	UpdatedAt pgtype.Timestamptz
+}
+
 type StatusCheck struct {
 	ID        int64
 	Component string
