@@ -28,6 +28,8 @@ export type {
   HoursWindow,
   PlaceCategory,
   PushKey,
+  NoticeTone,
+  SiteNotice,
   ScheduleHour,
   AdminOverview,
   AdminSeatEvent,
